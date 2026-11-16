@@ -2,7 +2,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 const workflow = fs.readFileSync('.github/workflows/order-flow-monitor.yml', 'utf8');
-assert.match(workflow, /cron: "0 \* \* \* \*"/, 'الفحص مجدول في بداية كل ساعة');
+assert.doesNotMatch(workflow, /^  schedule:/m, 'لا يوجد تشغيل دوري أثناء مرحلة التجهيز غير المصرح بها');
+assert.doesNotMatch(workflow, /cron:/, 'لا يوجد جدول تلقائي مخفي أثناء التجهيز');
 assert.match(workflow, /workflow_dispatch:/, 'يوجد تشغيل يدوي');
 assert.match(workflow, /cancel-in-progress: false/, 'لا يلغي الفحص السابق أثناء التداخل');
 assert.match(workflow, /npm test/, 'يشغل مجموعة الاختبارات الكاملة');

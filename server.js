@@ -41,8 +41,25 @@ const { createNegativeBalanceSettlementService } = require("./negative-balance-s
 const app = express();
 app.set("trust proxy", 1);
 const PORT = Number(process.env.PORT || 10000);
-const BOT_PHONE = process.env.BOT_PHONE?.trim() || "";
-const BOT_PHONE_INTL = process.env.BOT_PHONE_INTL?.trim() || "";
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
+const LOCAL_WHATSAPP_SETUP_PATH = path.join(DATA_DIR, "whatsapp-setup.json");
+// Explicit dashboard-only deployment switch; no WhatsApp client or QR when false.
+const WHATSAPP_ENABLED = process.env.WHATSAPP_ENABLED !== "false";
+function readLocalWhatsAppSetup() {
+  try {
+    const value = JSON.parse(fs.readFileSync(LOCAL_WHATSAPP_SETUP_PATH, "utf8"));
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  } catch (_) {
+    return {};
+  }
+}
+function normalizedSetupPhone(value) {
+  const digits = String(value || "").replace(/\D/g, "");
+  return /^\d{9,15}$/.test(digits) ? digits : "";
+}
+const LOCAL_WHATSAPP_SETUP = readLocalWhatsAppSetup();
+const BOT_PHONE = process.env.BOT_PHONE?.trim() || normalizedSetupPhone(LOCAL_WHATSAPP_SETUP.botPhone);
+const BOT_PHONE_INTL = process.env.BOT_PHONE_INTL?.trim() || normalizedSetupPhone(LOCAL_WHATSAPP_SETUP.botPhoneIntl);
 const WHATSAPP_DISPLAY_NAME = process.env.WHATSAPP_DISPLAY_NAME?.trim() || "";
 function parseWhatsAppGroupsConfig(rawValue) {
   const raw = String(rawValue || "").trim();
@@ -74,22 +91,21 @@ function parseWhatsAppGroupsConfig(rawValue) {
 const WHATSAPP_GROUPS_CONFIG = parseWhatsAppGroupsConfig(process.env.WHATSAPP_GROUPS_JSON);
 const WHATSAPP_GROUPS_BY_ID = new Map(WHATSAPP_GROUPS_CONFIG.map((entry) => [entry.id, entry]));
 const configuredOfficialGroup = WHATSAPP_GROUPS_CONFIG.find((entry) => entry.role === "official") || WHATSAPP_GROUPS_CONFIG[0] || null;
-const WHATSAPP_GROUP_ID = process.env.WHATSAPP_GROUP_ID?.trim() || configuredOfficialGroup?.id || "";
-const WHATSAPP_GROUP_NAME = process.env.WHATSAPP_GROUP_NAME?.trim() || configuredOfficialGroup?.name || "قروب التشغيل المحدد من البيئة";
+const WHATSAPP_GROUP_ID = process.env.WHATSAPP_GROUP_ID?.trim() || configuredOfficialGroup?.id || String(LOCAL_WHATSAPP_SETUP.groupId || "").trim();
+const WHATSAPP_GROUP_NAME = process.env.WHATSAPP_GROUP_NAME?.trim() || configuredOfficialGroup?.name || String(LOCAL_WHATSAPP_SETUP.groupName || "قروب التشغيل المحدد من البيئة").trim();
 // Legacy compatibility marker: const WHATSAPP_GROUP_ID = process.env.WHATSAPP_GROUP_ID?.trim() || "";
 // Legacy compatibility marker: const configuredEnvironmentGroup = typeof WHATSAPP_GROUP_ID === "string" ? WHATSAPP_GROUP_ID : "";
 // Legacy compatibility marker: if (configuredEnvironmentGroup && groupId !== configuredEnvironmentGroup) return;
 if (WHATSAPP_GROUPS_CONFIG.length && !WHATSAPP_GROUPS_BY_ID.has(WHATSAPP_GROUP_ID)) {
   throw new Error("WHATSAPP_GROUP_ID must be present in WHATSAPP_GROUPS_JSON when both are configured");
 }
-if (process.env.RENDER && !WHATSAPP_GROUP_ID) throw new Error("WHATSAPP_GROUP_ID is required on Server 2; refusing an unlocked WhatsApp session");
+if (process.env.RENDER && WHATSAPP_ENABLED && !WHATSAPP_GROUP_ID) throw new Error("WHATSAPP_GROUP_ID is required when WhatsApp is enabled; refusing an unlocked WhatsApp session");
 // Keep LocalAuth namespaces independent across cloned Render services. When
 // WHATSAPP_CLIENT_ID is not supplied, derive a stable fallback from this
 // service's own phone and group instead of using a shared constant.
 const WHATSAPP_IDENTITY_SCOPE = String(
-  process.env.WHATSAPP_IDENTITY_SCOPE || `${BOT_PHONE_INTL || BOT_PHONE}:${[...WHATSAPP_GROUPS_BY_ID.keys()].sort().join(",") || WHATSAPP_GROUP_ID || "unconfigured"}`,
+  process.env.WHATSAPP_IDENTITY_SCOPE || LOCAL_WHATSAPP_SETUP.identityScope || `${BOT_PHONE_INTL || BOT_PHONE}:${[...WHATSAPP_GROUPS_BY_ID.keys()].sort().join(",") || WHATSAPP_GROUP_ID || "unconfigured"}`,
 ).trim().replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 80) || "isolated";
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const AUTH_PATH = process.env.AUTH_PATH || path.join(DATA_DIR, ".wwebjs_auth");
 const BAILEYS_AUTH_PATH = process.env.BAILEYS_AUTH_PATH || path.join(DATA_DIR, ".baileys_auth");
 const PUBLIC_APP_URL = String(
@@ -897,6 +913,11 @@ app.get("/admin-v26.html", (req, res) => {
 app.get("/admin-v27.html", (req, res) => {
   res.setHeader("Cache-Control", "no-cache");
   res.sendFile(path.join(__dirname, "public", "admin-v27.html"));
+});
+app.get("/whatsapp-setup", (req, res) => {
+  res.setHeader("Cache-Control", "no-cache, no-store, max-age=0");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.sendFile(path.join(__dirname, "public", "whatsapp-setup.html"));
 });
 // Stable alternate entry points for the same dashboards. These aliases do not
 // create a second service, database, WhatsApp session, or group configuration.
@@ -7801,6 +7822,7 @@ function scheduleBaileysReconnect() {
   }, 5000);
 }
 async function initializeBaileys() {
+  if (process.env?.WHATSAPP_ENABLED === "false") return;
   if (!BAILEYS_ENABLED) return;
   if (baileysInitializing || baileysReady) return;
   baileysInitializing = true;
@@ -8691,6 +8713,7 @@ function createClient() {
 }
 
 async function initializeWhatsApp() {
+  if (process.env?.WHATSAPP_ENABLED === "false") return;
   if (initializing || isReady) return;
   const runId = ++initializationRunId;
   initializing = true;
@@ -15393,6 +15416,178 @@ app.post("/api/admin/group/invite-info", requireAdmin, async (req, res) => {
   res.json({ success: true, invite: { subject: info.subject || null, id: info.id && (info.id._serialized || String(info.id)) || null, size: info.size || null } });
 });
 
+function strictWhatsAppInviteCode(value) {
+  try {
+    const invite = new URL(String(value || "").trim());
+    if (invite.protocol !== "https:" || invite.hostname.toLowerCase() !== "chat.whatsapp.com") return "";
+    const segments = invite.pathname.split("/").filter(Boolean);
+    const code = segments.length === 1 ? segments[0] : "";
+    return /^[A-Za-z0-9_-]{10,100}$/.test(code) ? code : "";
+  } catch (_) {
+    return "";
+  }
+}
+function normalizedGroupSetupName(value) {
+  return String(value || "").trim().normalize("NFC");
+}
+function expectedWhatsAppSetupName() {
+  return String(LOCAL_WHATSAPP_SETUP.groupName || WHATSAPP_GROUP_NAME || "").trim();
+}
+function expectedWhatsAppSetupPhone() {
+  return phoneWithCountry(BOT_PHONE_INTL || BOT_PHONE);
+}
+function connectedWhatsAppSetupPhone() {
+  return phoneWithCountry(client?.info?.wid?.user || "");
+}
+function whatsappSetupPhoneMatches() {
+  const expected = expectedWhatsAppSetupPhone();
+  return Boolean(expected && connectedWhatsAppSetupPhone() === expected);
+}
+async function getVerifiedWhatsAppSetupInvite(inviteLink, expectedName) {
+  const inviteCode = strictWhatsAppInviteCode(inviteLink);
+  if (!inviteCode) throw Object.assign(new Error("أدخل رابط دعوة WhatsApp صالحًا من chat.whatsapp.com."), { status: 400 });
+  const configuredName = expectedWhatsAppSetupName();
+  if (!configuredName || normalizedGroupSetupName(expectedName) !== normalizedGroupSetupName(configuredName)) {
+    throw Object.assign(new Error("اسم القروب لا يطابق الاسم المحدد لهذه النسخة."), { status: 400 });
+  }
+  const info = await withTimeout(client.getInviteInfo(inviteCode), 20000, null);
+  if (!info) throw Object.assign(new Error("تعذر قراءة بيانات رابط الدعوة من WhatsApp."), { status: 504 });
+  const groupId = String(info.id?._serialized || info.id || "").trim();
+  const subject = String(info.subject || "").trim();
+  const size = Number.isFinite(Number(info.size)) && Number(info.size) > 0 ? Number(info.size) : null;
+  if (!/^\d+@g\.us$/i.test(groupId)) throw Object.assign(new Error("رابط الدعوة لا يشير إلى قروب WhatsApp صالح."), { status: 409 });
+  if (normalizedGroupSetupName(subject) !== normalizedGroupSetupName(configuredName)) {
+    throw Object.assign(new Error("اسم القروب في الدعوة لا يطابق «" + configuredName + "»."), { status: 409 });
+  }
+  return { inviteCode, groupId, subject, size };
+}
+function writeLocalWhatsAppSetup(value) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const temporaryPath = `${LOCAL_WHATSAPP_SETUP_PATH}.${process.pid}.${crypto.randomBytes(5).toString("hex")}.tmp`;
+  try {
+    fs.writeFileSync(temporaryPath, `${JSON.stringify(value, null, 2)}\n`, { encoding: "utf8", mode: 0o600, flag: "wx" });
+    fs.renameSync(temporaryPath, LOCAL_WHATSAPP_SETUP_PATH);
+  } catch (error) {
+    try { fs.rmSync(temporaryPath, { force: true }); } catch (_) {}
+    throw error;
+  }
+}
+app.get("/api/admin/whatsapp/setup-state", requireOwnerAdmin, (req, res) => {
+  const setup = readLocalWhatsAppSetup();
+  res.setHeader("Cache-Control", "no-store");
+  res.json({
+    botPhone: displayPhone(BOT_PHONE_INTL || BOT_PHONE) || null,
+    connectedPhone: isReady ? displayPhone(connectedBotPhone()) : null,
+    identityMatches: isReady ? whatsappSetupPhoneMatches() : null,
+    whatsappReady: Boolean(isReady),
+    whatsappState,
+    groupName: WHATSAPP_GROUP_NAME,
+    groupId: WHATSAPP_GROUP_ID || null,
+    activeGroupId: configuredRuntimeGroupId() || null,
+    groupBound: Boolean(configuredRuntimeGroupId()),
+    inviteConfigured: Boolean(setup.groupId || WHATSAPP_GROUP_ID),
+    localSetupFile: LOCAL_WHATSAPP_SETUP_PATH,
+  });
+});
+app.post("/api/admin/whatsapp/setup-group/inspect", requireOwnerAdmin, adminMutationLimiter, async (req, res) => {
+  if (!client || !isReady) return res.status(503).json({ error: "اربط رقم البوت عبر QR أولًا." });
+  if (!whatsappSetupPhoneMatches()) return res.status(409).json({ error: "رقم WhatsApp المتصل لا يطابق رقم البوت المحدد لهذه النسخة." });
+  try {
+    const invite = await getVerifiedWhatsAppSetupInvite(req.body?.inviteLink, req.body?.groupName);
+    const configuredId = String(WHATSAPP_GROUP_ID || "").trim();
+    if (configuredId && configuredId !== invite.groupId) return res.status(403).json({ error: "رابط الدعوة لا يطابق القروب الوحيد المسموح لهذه النسخة." });
+    if (WHATSAPP_GROUPS_CONFIG.length && !WHATSAPP_GROUPS_BY_ID.has(invite.groupId)) return res.status(403).json({ error: "القروب غير موجود في قائمة المجموعات المسموحة من إعدادات البيئة." });
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ success: true, invite: { groupId: invite.groupId, groupName: invite.subject, size: invite.size }, configured: configuredId === invite.groupId });
+  } catch (error) {
+    res.status(error.status || 502).json({ error: error.message || "تعذر التحقق من رابط الدعوة." });
+  }
+});
+let whatsappSetupSaveInFlight = false;
+app.post("/api/admin/whatsapp/setup-group/save", requireOwnerAdmin, adminMutationLimiter, async (req, res) => {
+  if (whatsappSetupSaveInFlight) return res.status(409).json({ error: "هناك عملية إعداد قروب أخرى قيد التنفيذ." });
+  if (!client || !isReady) return res.status(503).json({ error: "اربط رقم البوت عبر QR أولًا." });
+  if (!whatsappSetupPhoneMatches()) return res.status(409).json({ error: "رقم WhatsApp المتصل لا يطابق رقم البوت المحدد لهذه النسخة." });
+  if (req.body?.confirmation !== "SAVE_WHATSAPP_GROUP_ALLOWLIST") return res.status(400).json({ error: "تأكيد اعتماد القروب مطلوب." });
+  whatsappSetupSaveInFlight = true;
+  try {
+    const invite = await getVerifiedWhatsAppSetupInvite(req.body?.inviteLink, req.body?.groupName);
+    const expectedId = String(req.body?.expectedGroupId || "").trim();
+    const expectedSize = req.body?.expectedSize === null || req.body?.expectedSize === undefined ? null : Number(req.body.expectedSize);
+    if (invite.groupId !== expectedId || invite.size !== (Number.isFinite(expectedSize) ? expectedSize : null)) {
+      return res.status(409).json({ error: "تغيرت هوية الدعوة أو عدد الأعضاء منذ المعاينة؛ أعد التحقق قبل الاعتماد." });
+    }
+    if (WHATSAPP_GROUPS_CONFIG.length && !WHATSAPP_GROUPS_BY_ID.has(invite.groupId)) return res.status(403).json({ error: "القروب غير موجود في قائمة المجموعات المسموحة من إعدادات البيئة." });
+    if (WHATSAPP_GROUP_ID && WHATSAPP_GROUP_ID !== invite.groupId) return res.status(403).json({ error: "لا يمكن تغيير القروب المسموح المحدد في إعدادات البيئة." });
+    const currentSetup = readLocalWhatsAppSetup();
+    const storedId = String(currentSetup.groupId || "").trim();
+    if (storedId && storedId !== invite.groupId) return res.status(409).json({ error: "يوجد قروب محفوظ مختلف لهذه النسخة؛ لم يتم استبداله." });
+    if (WHATSAPP_GROUP_ID === invite.groupId) {
+      return res.json({ success: true, groupId: invite.groupId, groupName: invite.subject, restartRequired: false, alreadyAllowed: true });
+    }
+    if (runningOnRender) return res.status(409).json({ error: "على Render يجب وضع معرّف هذا القروب في إعدادات البيئة ثم إعادة النشر؛ لم يتغير شيء." });
+    const nextSetup = { ...currentSetup };
+    delete nextSetup.inviteLink;
+    delete nextSetup.inviteCode;
+    delete nextSetup.inviteUrl;
+    Object.assign(nextSetup, {
+      botPhone: currentSetup.botPhone || normalizedSetupPhone(BOT_PHONE),
+      botPhoneIntl: currentSetup.botPhoneIntl || (BOT_PHONE_INTL || BOT_PHONE),
+      groupId: invite.groupId,
+      groupName: invite.subject,
+      identityScope: currentSetup.identityScope || WHATSAPP_IDENTITY_SCOPE,
+    });
+    writeLocalWhatsAppSetup(nextSetup);
+    audit("whatsapp.setup_group_allowlisted", "group", invite.groupId, { groupName: invite.subject, requiresRestart: true, invitationAccepted: false });
+    res.json({ success: true, groupId: invite.groupId, groupName: invite.subject, restartRequired: true, invitationAccepted: false });
+  } catch (error) {
+    res.status(error.status || 500).json({ error: error.message || "تعذر حفظ إعداد القروب." });
+  } finally {
+    whatsappSetupSaveInFlight = false;
+  }
+});
+app.post("/api/admin/whatsapp/setup-group/join", requireOwnerAdmin, adminMutationLimiter, async (req, res) => {
+  if (groupJoinInFlight) return res.status(409).json({ error: "عملية انضمام إلى قروب أخرى قيد التنفيذ." });
+  if (!client || !isReady) return res.status(503).json({ error: "اربط رقم البوت عبر QR أولًا." });
+  if (!whatsappSetupPhoneMatches()) return res.status(409).json({ error: "رقم WhatsApp المتصل لا يطابق رقم البوت المحدد لهذه النسخة." });
+  if (req.body?.confirmation !== "JOIN_CONFIGURED_WHATSAPP_GROUP") return res.status(400).json({ error: "تأكيد الانضمام مطلوب." });
+  const expectedGroupId = String(req.body?.expectedGroupId || "").trim();
+  if (!WHATSAPP_GROUP_ID || expectedGroupId !== WHATSAPP_GROUP_ID || configuredRuntimeGroupId() !== WHATSAPP_GROUP_ID) {
+    return res.status(409).json({ error: "احفظ القروب المسموح وأعد تشغيل الخدمة قبل الانضمام." });
+  }
+  groupJoinInFlight = true;
+  try {
+    const invite = await getVerifiedWhatsAppSetupInvite(req.body?.inviteLink, req.body?.groupName);
+    const expectedSize = req.body?.expectedSize === null || req.body?.expectedSize === undefined ? null : Number(req.body.expectedSize);
+    if (invite.groupId !== expectedGroupId || invite.size !== (Number.isFinite(expectedSize) ? expectedSize : null)) {
+      return res.status(409).json({ error: "تغيرت هوية الدعوة أو عدد الأعضاء منذ المعاينة؛ أعد التحقق قبل الانضمام." });
+    }
+    if (WHATSAPP_GROUPS_CONFIG.length && !WHATSAPP_GROUPS_BY_ID.has(invite.groupId)) return res.status(403).json({ error: "القروب غير موجود في قائمة المجموعات المسموحة من إعدادات البيئة." });
+    let groupChat = await withTimeout(Promise.resolve().then(() => client.getChatById(invite.groupId)).catch(() => null), 20000, null);
+    let alreadyMember = Boolean(groupChat?.isGroup);
+    if (!alreadyMember) {
+      const accepted = await withTimeout(client.acceptInvite(invite.inviteCode), 60000, null);
+      const acceptedGroupId = typeof accepted === "string" ? accepted : String(accepted?._serialized || "").trim();
+      if (!acceptedGroupId) return res.status(504).json({ error: "انتهت مهلة الانضمام؛ لم يتم اعتماد القروب. أعد المحاولة بعد التحقق من الحالة." });
+      if (acceptedGroupId !== invite.groupId) return res.status(409).json({ error: "أعاد WhatsApp معرّف قروب مختلفًا؛ لم يتم اعتماد أي قروب." });
+      groupChat = await withTimeout(Promise.resolve().then(() => client.getChatById(invite.groupId)).catch(() => null), 20000, null);
+    }
+    const snapshot = await readGroupSnapshot(invite.groupId).catch(() => null);
+    if (!snapshot || snapshot.id !== invite.groupId || snapshot.isGroup !== true || !Array.isArray(snapshot.participants) || !snapshot.participants.length) {
+      return res.status(502).json({ error: alreadyMember ? "تعذر التحقق من بيانات القروب الحي؛ لم يتم تغيير الإعداد." : "انضم البوت، لكن تعذر التحقق من بيانات القروب الحي؛ لم يتم اعتماد الإعداد." });
+    }
+    if (normalizedGroupSetupName(snapshot.name) !== normalizedGroupSetupName(invite.subject)) {
+      return res.status(409).json({ error: "اسم القروب الحي لا يطابق اسم الدعوة؛ لم يتم اعتماد الإعداد." });
+    }
+    configureGroupId(invite.groupId, invite.subject);
+    audit("whatsapp.setup_group_joined", "group", invite.groupId, { groupName: invite.subject, membersLoaded: snapshot.participants.length, alreadyMember, messagesSent: false });
+    res.json({ success: true, groupId: invite.groupId, groupName: invite.subject, membersLoaded: snapshot.participants.length, alreadyMember, messagesSent: false, financialMutation: false });
+  } catch (error) {
+    res.status(error.status || 502).json({ error: error.message || "تعذر الانضمام إلى القروب والتحقق منه." });
+  } finally {
+    groupJoinInFlight = false;
+  }
+});
 app.post("/api/admin/group/join-invite", requireAdmin, async (req, res) => {
   if (!client || !isReady) return res.status(503).json({ error: "Bot not ready" });
   if (groupJoinInFlight) return res.status(409).json({ error: "A group join request is already in progress" });
@@ -18634,10 +18829,14 @@ app.listen(PORT, () => {
   startCaptainBalancePolicyScheduler();
   startCaptainStatusNotificationRetryScheduler();
   startConfirmationDeliveryMonitor();
-  initializeWhatsApp();
-  startWhatsAppWatchdog();
-  startWhatsAppReactionScanner();
-  if (BAILEYS_ENABLED) initializeBaileys();
+  if (WHATSAPP_ENABLED) {
+    initializeWhatsApp();
+    startWhatsAppWatchdog();
+    startWhatsAppReactionScanner();
+    if (BAILEYS_ENABLED) initializeBaileys();
+  } else {
+    console.log("[WhatsApp] disabled: dashboard-only mode; no client initialized");
+  }
 });
 
 function isRecoverableBrowserLifecycleError(error) {

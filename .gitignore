@@ -4,6 +4,7 @@ node_modules/
 *.log
 .env
 .env.*
+!.env.example
 /data/
 /data-*/
 *.sqlite
@@ -12,4 +13,3 @@ node_modules/
 .wwebjs_auth/
 .wwebjs_cache/
 .DS_Store
-

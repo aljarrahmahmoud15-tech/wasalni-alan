@@ -3,8 +3,8 @@ const fs = require('node:fs');
 
 const server = fs.readFileSync('server.js', 'utf8');
 
-assert.match(server, /const BOT_PHONE = process\.env\.BOT_PHONE\?\.trim\(\) \|\| ""/);
-assert.match(server, /const BOT_PHONE_INTL = process\.env\.BOT_PHONE_INTL\?\.trim\(\) \|\| ""/);
+assert.match(server, /const BOT_PHONE = process\.env\.BOT_PHONE\?\.trim\(\) \|\| normalizedSetupPhone\(LOCAL_WHATSAPP_SETUP\.botPhone\)/);
+assert.match(server, /const BOT_PHONE_INTL = process\.env\.BOT_PHONE_INTL\?\.trim\(\) \|\| normalizedSetupPhone\(LOCAL_WHATSAPP_SETUP\.botPhoneIntl\)/);
 assert.match(server, /function isBotPhone\(phone\)/);
 assert.match(server, /normalized === phoneWithCountry\(BOT_PHONE\) \|\| normalized === phoneWithCountry\(BOT_PHONE_INTL\)/);
 assert.match(server, /SET role='captain', is_bot=0/);

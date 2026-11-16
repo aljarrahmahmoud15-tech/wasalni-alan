@@ -1,8 +1,7 @@
 name: Order Flow Health Monitor
 
 on:
-  schedule:
-    - cron: "0 * * * *"
+  # Preparation only: no unattended schedule until explicitly enabled by the owner.
   workflow_dispatch:
 
 permissions:
