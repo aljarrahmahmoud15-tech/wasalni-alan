@@ -11,7 +11,9 @@
 ## تشغيل لوحة الإدارة فقط
 
 1. استخدم Node.js `22.13.0` وثبّت الاعتماديات عبر `npm ci`.
-2. انسخ `.env.example` إلى `.env` خارج Git. اترك `WHATSAPP_ENABLED=false` و`BAILEYS_ENABLED=false` و`QR_PUBLIC=false`.
+2. انسخ `.env.example` إلى `.env` خارج Git. اترك `WHATSAPP_ENABLED=false` و`BAILEYS_ENABLED=false` و`WHATSAPP_RECEIVE_ONLY=false` و`QR_PUBLIC=false`.
+   - لالتقاط طلبات القروب بدون متصفح (وضع خفيف على الحوسبة المجانية): فعّل `BAILEYS_ENABLED=true` مع `WHATSAPP_RECEIVE_ONLY=true` و`WHATSAPP_GROUP_ID` الحقيقي، ثم اربط رقم البوت من `/qr` أو برمز الاقتران من `/code`.
+   - هذا الوضع للقراءة فقط: تسجيل الطلبات يعمل، أما بطاقة التأكيد النهائية وإشعارات الخروج وتسوية 👍 فتبقى بحاجة إلى اتصال البوت الرئيسي (whatsapp-web.js). ويمكن للمالك اعتماد الطلب يدويًا من اللوحة خلال الفترة الانتقالية.
 3. اترك `BOT_PHONE` و`BOT_PHONE_INTL` و`WHATSAPP_GROUP_ID` فارغة. لا تنقل ملف تهيئة أو جلسة من نسخة أخرى.
 4. جهّز `ADMIN_USERNAME` وكلمة مرور قوية عبر `ADMIN_PASSWORD_HASH` (bcrypt)، وسرّين مستقلين طويلين لـ`ADMIN_TOKEN` و`JWT_SECRET`، خارج المستودع. لا تستخدم القيم التوضيحية الموجودة في النموذج كأسرار حقيقية. عند استخدام hash فقط، احذف قيم `ADMIN_PASSWORD` و`ADMIN_PASSWORD_HASH` التوضيحية أولًا ثم أدخل الـhash الصحيح وحده.
 5. افحص قبل التشغيل:

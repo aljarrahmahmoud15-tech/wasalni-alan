@@ -37,6 +37,11 @@ services:
         value: /app/data/.baileys_auth
       - key: BAILEYS_ENABLED
         value: "false"
+      # Keep the free dashboard-only posture. Flip WHATSAPP_RECEIVE_ONLY to "true"
+      # together with BAILEYS_ENABLED and a real WHATSAPP_GROUP_ID only after the
+      # owner authorizes a WhatsApp connection.
+      - key: WHATSAPP_RECEIVE_ONLY
+        value: "false"
       - key: ADMIN_USERNAME
         sync: false
       - key: ADMIN_PASSWORD_HASH

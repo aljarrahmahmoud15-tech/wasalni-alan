@@ -153,7 +153,7 @@ function makeHarness() {
       renameSync() {},
     },
     crypto: { randomBytes() { return Buffer.from("synthetic"); } },
-    process: { pid: 99999 },
+    process: { pid: 99999, env: {}, platform: "linux" },
     groupSnapshotFlights: { clear() {} },
     // Dependencies of the extracted functions are intentionally tiny stubs.
     getChromiumBrowserProcess() { return null; },

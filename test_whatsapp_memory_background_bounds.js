@@ -306,6 +306,8 @@ test("current-generation direct reaction handler remains uncapped and keeps imme
     LocalAuth: function LocalAuth() {},
     WHATSAPP_CLIENT_ID: "synthetic-client",
     AUTH_PATH: "/synthetic-auth",
+    // createClient reads process.env.WHATSAPP_QR_SETUP_ONLY; the VM needs a stub.
+    process: { env: {}, platform: "linux" },
     puppeteerConfig: {},
     installWhatsAppStorageSendGuard() {},
     handleMessageReaction: async (reaction) => { handled.push(reaction); },
@@ -391,6 +393,7 @@ function loadWatchdogContext() {
     reconnectTimer: null,
     process: {
       pid: 100,
+      env: {},
       version: "v-test",
       uptime: () => 12,
       memoryUsage: () => ({ rss: 100 * 1024 * 1024, heapUsed: 7 * 1024 * 1024 }),

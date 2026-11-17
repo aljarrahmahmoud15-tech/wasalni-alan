@@ -120,6 +120,12 @@ if (runningOnRender && path.resolve(DATA_DIR) !== expectedRenderDataDir) {
 // Baileys is an optional second WhatsApp connection. Keep it off by default on Render
 // so the primary whatsapp-web.js session has the available memory and one QR/session.
 const BAILEYS_ENABLED = process.env.BAILEYS_ENABLED === "true";
+// Receive-only mode: capture group orders through the lightweight Baileys receiver while
+// whatsapp-web.js (and its Chromium profile) stays off. Off by default so the approved
+// dashboard-only deployment behaviour cannot change without an explicit owner flag.
+const WHATSAPP_RECEIVE_ONLY = process.env.WHATSAPP_RECEIVE_ONLY === "true";
+// The receive-only Baileys receiver obeys the same rule: no group id, no session.
+if (process.env.RENDER && BAILEYS_ENABLED && WHATSAPP_RECEIVE_ONLY && !WHATSAPP_GROUP_ID && process.env.WHATSAPP_QR_SETUP_ONLY !== "true") throw new Error("WHATSAPP_GROUP_ID is required when WHATSAPP_RECEIVE_ONLY is on; refusing an unlocked receiver session");
 const QR_PUBLIC = process.env.QR_PUBLIC === "true";
 const QR_START_TIME = Date.now();
 const QR_PUBLIC_DURATION_MS = 15 * 60 * 1000;
@@ -6789,9 +6795,32 @@ function enqueueFinalBookingConfirmation(groupId, details, options = {}) {
     void drainConfirmationSendQueue();
   });
 }
+// whatsapp-web.js owns outbound traffic, but the Baileys receiver can carry a text
+// message when the browser client is offline (dashboard-only deployments). Returns
+// null when no Baileys session is usable so callers keep their original error path.
+async function sendGroupTextViaBaileys(groupId, message) {
+  if (!BAILEYS_ENABLED || !baileysReady || !baileysSocket || typeof baileysSocket.sendMessage !== "function") return null;
+  if (!isOfficialGroupTarget(groupId) || !isServer2OutboundTargetAllowed(groupId)) return null;
+  try {
+    const sent = await withTimeout(baileysSocket.sendMessage(groupId, { text: String(message ?? "") }), 20000, null);
+    if (!sent) {
+      console.warn(`[Baileys] group text send timed out or returned nothing group=${groupId}`);
+      return null;
+    }
+    console.log(`[Baileys] group text sent through receiver group=${groupId}`);
+    return sent;
+  } catch (error) {
+    console.warn(`[Baileys] group text send failed group=${groupId} error=${String(error?.message || error).slice(0, 200)}`);
+    return null;
+  }
+}
 async function sendFinalBookingConfirmationDirect(groupId, message) {
   if (!isOfficialGroupTarget(groupId) || !isServer2OutboundTargetAllowed(groupId)) throw new Error("server2_official_group_target_required");
-  if (!client || !isReady || typeof client.sendMessage !== "function") throw new Error("whatsapp_not_ready");
+  if (!client || !isReady || typeof client.sendMessage !== "function") {
+    const bridged = await sendGroupTextViaBaileys(groupId, message);
+    if (bridged) return bridged;
+    throw new Error("whatsapp_not_ready");
+  }
   return client.sendMessage(groupId, message);
 }
 async function sendFinalBookingConfirmationViaConfiguredChat(groupId, message) {
@@ -7827,8 +7856,10 @@ function scheduleBaileysReconnect() {
   }, 5000);
 }
 async function initializeBaileys() {
-  if (process.env?.WHATSAPP_ENABLED === "false") return;
   if (!BAILEYS_ENABLED) return;
+  // Dashboard-only deployments keep every WhatsApp client off unless the owner
+  // explicitly opts into receive-only capture with WHATSAPP_RECEIVE_ONLY=true.
+  if (process.env?.WHATSAPP_ENABLED === "false" && process.env?.WHATSAPP_RECEIVE_ONLY !== "true") return;
   if (baileysInitializing || baileysReady) return;
   baileysInitializing = true;
   const generation = ++baileysConnectionGeneration;
@@ -9447,7 +9478,7 @@ async function handleIncomingMessage(msg, { allowSelf = false } = {}) {
   if (parsed.isOrder) {
     const producer = botGenerated
       ? (BOT_FINANCIAL_MODE === "company" ? companyUser() : botEmployeeUser())
-      : ensureProducerUser(senderPhone, senderName);f
+      : ensureProducerUser(senderPhone, senderName);
     if (!producer || producer.active === 0) {
       recordUnresolvedOrderMessage({
         messageId,
@@ -11276,9 +11307,12 @@ function requireOwnerAdmin(req, res, next) {
   req.ownerSession = session;
   next();
 }
-function setSessionCookie(res, token) {
+// The cookie lifetime must never outlive the JWT inside it, otherwise staff panels
+// keep sending a cookie that the server has already rejected (silent 401 loops).
+function setSessionCookie(res, token, maxAgeSeconds = 604800) {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  res.setHeader("Set-Cookie", `aljarah_session=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800${secure}`);
+  const maxAge = Math.max(60, Math.min(604800, Number(maxAgeSeconds) || 604800));
+  res.setHeader("Set-Cookie", `aljarah_session=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure}`);
 }
 function setCaptainSessionCookie(res, token) {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
@@ -12149,7 +12183,7 @@ app.post("/api/auth/staff-login", (req, res) => {
   if (!JWT_SECRET || !account || !account.active || !bcrypt.compareSync(password, account.password_hash)) return res.status(401).json({ error: "اسم المستخدم أو كلمة المرور غير صحيحة" });
   const permissions = staffAccountPermissions(account);
   db.prepare("UPDATE staff_accounts SET last_login_at=?,updated_at=? WHERE id=?").run(now(), now(), account.id);
-  setSessionCookie(res, jwt.sign({ role: account.role, staffId: account.id, username: account.username, name: account.name, permissions }, JWT_SECRET, { expiresIn: "12h" }));
+  setSessionCookie(res, jwt.sign({ role: account.role, staffId: account.id, username: account.username, name: account.name, permissions }, JWT_SECRET, { expiresIn: "12h" }), 12 * 60 * 60);
   res.json({ success: true, role: account.role, name: account.name, username: account.username, permissions, permissionLabels: STAFF_PERMISSION_LABELS, portalUrl: staffPortalUrl(req) });
 });
 app.post("/api/auth/logout", (req, res) => {
@@ -13823,14 +13857,14 @@ app.post("/api/admin/whatsapp/restart", requireAdmin, async (req, res) => {
 app.post("/api/admin/qr-temporary-link", requireAdmin, (req, res) => {
   if (!consumeRateLimit(adminActionRate, clientAddress(req), 30)) return res.status(429).json({ error: "Too many administrative actions; try again later" });
   const grant = issueTemporaryQrGrant(req);
-  const origin = process.env.PUBLIC_BASE_URL || `https://${req.get("host")}`;
+  const origin = captainInviteBaseUrl(req);
   res.setHeader("Cache-Control", "no-store");
   res.json({ success: true, url: `${origin}/qr?access=${encodeURIComponent(grant.token)}`, expiresAt: grant.expiresAt, durationSeconds: grant.durationSeconds });
 });
 app.post("/api/admin/qr-main-link", requireAdmin, (req, res) => {
   if (!consumeRateLimit(adminActionRate, clientAddress(req), 30)) return res.status(429).json({ error: "Too many administrative actions; try again later" });
   const grant = issueTemporaryQrGrant(req);
-  const origin = process.env.PUBLIC_BASE_URL || `https://${req.get("host")}`;
+  const origin = captainInviteBaseUrl(req);
   res.setHeader("Cache-Control", "no-store");
   res.json({ success: true, url: `${origin}/qr-main?access=${encodeURIComponent(grant.token)}`, expiresAt: grant.expiresAt, durationSeconds: grant.durationSeconds });
 });
@@ -13865,12 +13899,14 @@ function extractInviteCode(value = "") {
   const match = raw.match(/chat\.whatsapp\.com\/([A-Za-z0-9_-]+)/i);
   return match ? match[1] : raw.replace(/[^A-Za-z0-9_-]/g, "");
 }
-app.get("/code", async (req, res) => {
+// The pairing code is a credential: it must never be public. Access is gated the
+// same way as /qr and /qr-main (admin session, admin token, or temporary grant).
+app.get("/code", requireQrAccess, async (req, res) => {
     try {
         const phone = req.query.phone || BOT_PHONE_INTL;
         let code = "";
-        if (typeof sock !== 'undefined' && sock.requestPairingCode) {
-            code = await sock.requestPairingCode(phone);
+        if (baileysSocket && typeof baileysSocket.requestPairingCode === 'function') {
+            code = await baileysSocket.requestPairingCode(String(phone || "").replace(/\D/g, ""));
         } else if (typeof client !== 'undefined' && client.requestPairingCode) {
             code = await client.requestPairingCode(phone);
         } else {
@@ -18859,7 +18895,13 @@ app.listen(PORT, () => {
     startWhatsAppReactionScanner();
     if (BAILEYS_ENABLED) initializeBaileys();
   } else {
-    console.log("[WhatsApp] disabled: dashboard-only mode; no client initialized");
+    console.log("[WhatsApp] disabled: dashboard-only mode; no web.js client initialized");
+    if (BAILEYS_ENABLED && WHATSAPP_RECEIVE_ONLY) {
+      console.log("[Baileys] receive-only mode enabled while whatsapp-web.js is off");
+      initializeBaileys();
+    } else if (BAILEYS_ENABLED) {
+      console.log("[Baileys] configured but held off: set WHATSAPP_RECEIVE_ONLY=true to capture group orders without web.js");
+    }
   }
 });
 
