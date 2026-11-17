@@ -99,7 +99,7 @@ const WHATSAPP_GROUP_NAME = process.env.WHATSAPP_GROUP_NAME?.trim() || configure
 if (WHATSAPP_GROUPS_CONFIG.length && !WHATSAPP_GROUPS_BY_ID.has(WHATSAPP_GROUP_ID)) {
   throw new Error("WHATSAPP_GROUP_ID must be present in WHATSAPP_GROUPS_JSON when both are configured");
 }
-if (process.env.RENDER && WHATSAPP_ENABLED && !WHATSAPP_GROUP_ID) throw new Error("WHATSAPP_GROUP_ID is required when WhatsApp is enabled; refusing an unlocked WhatsApp session");
+if (process.env.RENDER && WHATSAPP_ENABLED && !WHATSAPP_GROUP_ID && process.env.WHATSAPP_QR_SETUP_ONLY !== "true") throw new Error("WHATSAPP_GROUP_ID is required when WhatsApp is enabled; refusing an unlocked WhatsApp session");
 // Keep LocalAuth namespaces independent across cloned Render services. When
 // WHATSAPP_CLIENT_ID is not supplied, derive a stable fallback from this
 // service's own phone and group instead of using a shared constant.
@@ -8556,7 +8556,7 @@ function createClient() {
     authStrategy: new LocalAuth({ clientId: WHATSAPP_CLIENT_ID, dataPath: AUTH_PATH }),
     puppeteer: puppeteerConfig,
   });
-  instance.on("qr", (qr) => {
+  if (process.env.WHATSAPP_QR_SETUP_ONLY === "true") { instance.sendMessage = async () => { throw new Error("Outbound WhatsApp messages are disabled in QR setup-only mode"); }; } instance.on("qr", (qr) => {
     if (generation !== connectionGeneration || client !== instance) return;
     whatsappState = "qr";
     whatsappLastEvent = "qr";
@@ -8575,7 +8575,7 @@ function createClient() {
     console.log(`[WhatsApp] authenticated (clientId=${WHATSAPP_CLIENT_ID})`);
     recordOwnerControlCheckpoint("whatsapp.authenticated", { force: true });
   });
-  instance.on("ready", () => {
+  instance.on("ready", () => { if (process.env.WHATSAPP_QR_SETUP_ONLY === "true") { isReady = false; whatsappState = "setup_only"; whatsappLastEvent = "setup_only"; console.log("[WhatsApp] QR setup-only: operational ready handlers blocked"); return; }
     if (generation !== connectionGeneration || client !== instance) return;
     whatsappState = "ready";
     whatsappLastEvent = "ready";
