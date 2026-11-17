@@ -14,6 +14,7 @@ assert.match(html, /function isAuthError\(error\)[\s\S]*?unauthorized/s, 'dashbo
 assert.match(html, /catch\(e\)\{\$\('status'\)\.textContent=e\.message;if\(isAuthError\(e\)\)void logout\(\)\}/, 'expired sessions must return to the login screen instead of leaving stale controls visible');
 assert.match(html, /onclick="enforceNegativeWalletPolicy\(true\)"/, 'negative-wallet action must remain wired');
 assert.match(html, /\/api\/admin\/captains\/enforce-wallet-policy/, 'negative-wallet action must keep its protected endpoint');
+assert.doesNotMatch(html, /localStorage\.setItem\(['"]adminToken['"]/, 'admin token must never be persisted');
 assert.doesNotMatch(html, /function setMetriclocalStorage/, 'login patch must not corrupt following function declarations');
 
 console.log('admin session login, cookie credentials, bootstrap, logout, and wallet action wiring verified');

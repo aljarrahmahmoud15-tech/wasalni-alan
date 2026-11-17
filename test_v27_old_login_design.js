@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const html = fs.readFileSync('public/admin-v27.html','utf8');
-assert.match(html, /WASLNI NOW · OPERATIONS/);
+assert.match(html, /شركة الجراح للنقل/);
 assert.match(html, /لوحة إدارة البوت/);
 assert.match(html, /id="username"/);
 assert.match(html, /id="password"/);

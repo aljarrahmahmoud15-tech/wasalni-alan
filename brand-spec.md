@@ -1,6 +1,6 @@
-# Waslni Now brand spec — customer promotion v0
+# Aljarrah Transport brand spec — customer promotion v0
 
-- **Product:** وصلني الآن · Waslni Now
+- **Product:** شركة الجراح للنقل · Aljarrah Transport
 - **Use case:** واجهة عامة لتسجيل طلب نقل من الهاتف ومشاركته من لوحة V27.
 - **Brand asset:** `public/aljarah-logo-mark-clean.webp` — الشعار الحقيقي الموجود في المشروع، ويجب استخدامه عبر `<img>` وعدم إعادة رسمه بـ CSS.
 - **Brand cues:** RTL، خلفية كحلية تشغيلية، سماوي/نعناعي للحالة والإجراء، ذهبي للهوية والثقة، حواف مستديرة مضبوطة، كثافة متوسطة.

@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const html = fs.readFileSync('admin.html','utf8');
 const login = html.match(/<section id="login"[\s\S]*?<\/section>/)?.[0] || '';
-assert.match(login, /WASLNI NOW · OPERATIONS/);
+assert.match(login, /شركة الجراح للنقل · OPERATIONS/);
 assert.match(login, /لوحة إدارة البوت/);
 assert.match(login, /id="adminUsername"/);
 assert.match(login, /id="adminPassword"/);

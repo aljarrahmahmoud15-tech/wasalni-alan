@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 const page = fs.readFileSync('./public/admin-merged-readonly.html', 'utf8');
-assert.match(page, /<title>وصلني الآن · لوحة الإدارة الموحدة<\/title>/);
+assert.match(page, /<title>شركة الجراح للنقل · لوحة الإدارة الموحدة<\/title>/);
 assert.match(page, /مصدرها V27/);
 assert.match(page, /لا توجد حركة تلقائية/);
 assert.match(page, /id="metricCaptains"/);
@@ -28,9 +28,10 @@ for (const endpoint of [
   '/api/admin/group/summary',
 ]) assert.match(page, new RegExp(endpoint.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
 
-// Login is authentication, not an operational mutation. It is the only POST in this page.
+// Login and logout affect authentication only, not operational data.
 const postMethods = page.match(/method\s*:\s*['"]POST['"]/g) || [];
-assert.equal(postMethods.length, 1, 'only the authentication request may use POST');
+assert.equal(postMethods.length, 2, 'only login and logout requests may use POST');
+assert.match(page, /fetch\('\/api\/auth\/logout'/);
 assert.match(page, /fetch\('\/api\/auth\/login'/);
 for (const method of ['PATCH', 'PUT', 'DELETE']) {
   assert.doesNotMatch(page, new RegExp(`method\\s*:\\s*['"]${method}['"]`));
