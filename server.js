@@ -9447,7 +9447,7 @@ async function handleIncomingMessage(msg, { allowSelf = false } = {}) {
   if (parsed.isOrder) {
     const producer = botGenerated
       ? (BOT_FINANCIAL_MODE === "company" ? companyUser() : botEmployeeUser())
-      : ensureProducerUser(senderPhone, senderName);
+      : ensureProducerUser(senderPhone, senderName);f
     if (!producer || producer.active === 0) {
       recordUnresolvedOrderMessage({
         messageId,
@@ -15633,7 +15633,7 @@ app.post("/api/admin/group/join-invite", requireAdmin, async (req, res) => {
   }
 });
 app.get("/api/admin/group/diagnostic", requireAdmin, async (req, res) => {
-  if (!client || !isReady) return res.status(503).json({ error: "Bot not ready" });
+  if (!client || !(isReady || (process.env.WHATSAPP_QR_SETUP_ONLY === "true" && ["authenticated", "setup_only"].includes(String(whatsappState || ""))))) return res.status(503).json({ error: "Bot session not connected" });
   const inviteCode = extractInviteCode(req.query.inviteLink || req.query.inviteCode || "");
   const configuredId = String(req.query.groupId || getSetting("group_id", "")).trim();
   const inviteInfo = inviteCode ? await withTimeout(client.getInviteInfo(inviteCode), 20000, null) : null;
