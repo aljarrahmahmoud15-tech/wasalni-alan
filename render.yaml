@@ -1,18 +1,15 @@
-# Preparation only: do not create/sync this Blueprint until separate cost approval.
+# Free dashboard-only deployment. No paid compute or persistent disk is authorized.
+# Free local storage is ephemeral; do not enable WhatsApp or production writes here.
 services:
   - type: web
     name: whatsapserver-v0
     runtime: docker
-    plan: 1c-2g
+    plan: free
     region: frankfurt
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /health
     autoDeploy: false
-    disk:
-      name: whatsapserver-v0-data
-      mountPath: /app/data
-      sizeGB: 10
     envVars:
       - key: NODE_ENV
         value: production

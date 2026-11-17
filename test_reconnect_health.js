@@ -32,5 +32,7 @@ assert.ok(index.includes('SAFE STORAGE INVENTORY'), 'admin UI labels storage inv
 assert.ok(index.includes('id="captain-whatsapp-invite"'), 'captain invite WhatsApp button exists in the first operations card');
 assert.ok(index.includes("https://wa.me/?text="), 'captain invite WhatsApp action opens a prefilled share');
 assert.ok(index.includes('href="/join.html"'), 'join page link stays inside this project');
-assert.ok(render.includes('DATA_DIR') && render.includes('/app/data') && render.includes('mountPath: /app/data'), 'persistent Docker Render data path remains configured');
+assert.ok(render.includes('DATA_DIR') && render.includes('/app/data'), 'Docker Render data path remains configured');
+assert.match(render, /^    plan: free$/m, 'dashboard-only deployment remains on the authorized free plan');
+assert.doesNotMatch(render, /^\s+(disk|mountPath):/m, 'free deployment must not provision a paid persistent disk');
 console.log('reconnect health guardrails verified');

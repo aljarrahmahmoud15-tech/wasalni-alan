@@ -34,6 +34,8 @@ test('dashboard-only mode blocks Baileys even when its own connection flag is tr
 
 test('Render preparation disables WhatsApp and keeps phone/group empty without deployment automation', () => {
   const blueprint = fs.readFileSync(path.join(root, 'render.yaml'), 'utf8');
+  assert.match(blueprint, /^    plan: free$/m);
+  assert.doesNotMatch(blueprint, /^\s+disk:/m);
   assert.match(blueprint, /key: WHATSAPP_ENABLED\s+value: "false"/);
   assert.match(blueprint, /key: BAILEYS_ENABLED\s+value: "false"/);
   assert.match(blueprint, /key: QR_PUBLIC\s+value: "false"/);
