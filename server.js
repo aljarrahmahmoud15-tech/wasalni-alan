@@ -8780,6 +8780,11 @@ function connectedBotPhone() {
   const connected = client && client.info && client.info.wid ? client.info.wid.user : BOT_PHONE_INTL;
   return phoneWithCountry(connected || BOT_PHONE_INTL);
 }
+function whatsappSessionConnected() {
+  return Boolean(isReady || baileysReady || (
+    client && ["authenticated", "setup_only"].includes(String(whatsappState || ""))
+  ));
+}
 
 function resolveGroupChatId(message) {
   const serialize = (value) => {
@@ -12299,7 +12304,8 @@ function buildPublicStatusPayload() {
   return {
     ready: Boolean(isReady),
     phone: "",
-    botConnected: Boolean(connectedBotPhone()),
+    botConnected: whatsappSessionConnected(),
+    sessionConnected: whatsappSessionConnected(),
     whatsappIdentityScope: WHATSAPP_IDENTITY_SCOPE ? "internal" : null,
     whatsappClientId: WHATSAPP_CLIENT_ID ? "internal" : null,
     groupConfigured: Boolean(configuredGroupId && isConfiguredGroup(configuredGroupId)),
@@ -13102,6 +13108,8 @@ function buildV27BootstrapPayload() {
   };
   const status = {
     ready: Boolean(isReady),
+    sessionConnected: whatsappSessionConnected(),
+    botConnected: whatsappSessionConnected(),
     phone: connectedBotPhone(),
     groupConfigured: Boolean(groupId && isConfiguredGroup(groupId)),
     groupId,
@@ -13130,6 +13138,8 @@ function buildV27BootstrapPayload() {
     status,
     bot: {
       bot: {
+        connected: whatsappSessionConnected(),
+        sessionConnected: whatsappSessionConnected(),
         ready: Boolean(isReady),
         state: whatsappState || 'unknown',
         phoneDisplay: displayPhone(connectedBotPhone()),
@@ -13222,6 +13232,7 @@ app.get("/api/admin/bot/status", requireAdmin, adminReadLimiter, v27AdminReadCac
   res.json({
     success: true,
     status: health.whatsapp?.ready ? "connected" : "offline",
+    sessionConnected: whatsappSessionConnected(),
     group: {
       groupId: configuredRuntimeGroupId() || null,
       bound: Boolean(configuredRuntimeGroupId()),
@@ -13234,6 +13245,8 @@ app.get("/api/admin/bot/status", requireAdmin, adminReadLimiter, v27AdminReadCac
       phone: botPhone,
       phoneDisplay: botPhoneDisplay,
       whatsappLink,
+      connected: whatsappSessionConnected(),
+      sessionConnected: whatsappSessionConnected(),
       ready: Boolean(health.whatsapp?.ready),
       state: health.whatsapp?.state || "unknown",
       lastEvent: health.whatsapp?.lastEvent || null,
