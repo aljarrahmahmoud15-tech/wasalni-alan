@@ -16,9 +16,10 @@ assert.match(server, /providedMessageIdCandidates/);
 assert.doesNotMatch(server, /deleteAcceptanceMessagesForInsufficientBalance\(\{[^}]*messageIdCandidates,/s);
 assert.match(server, /messageIdCandidates\(acceptanceMessage\)/);
 
-const rejectionStart = server.indexOf('logOrderTrace("acceptance_rejected_insufficient_balance"');
+const rejectionStart = server.indexOf('audit("order.acceptance_credit_policy_unexpected_block"');
 const rejectionEnd = server.indexOf("return;", rejectionStart);
-assert.ok(rejectionStart >= 0 && rejectionEnd > rejectionStart, "quoted rejection trace must exist");
-assert.match(server.slice(rejectionStart, rejectionEnd), /deletionResult: deletionResult \|\| null/);
+assert.ok(rejectionStart >= 0 && rejectionEnd > rejectionStart, "quoted credit-policy defensive audit must exist");
+assert.match(server.slice(rejectionStart, rejectionEnd), /messageDeletionRequested: false/);
+assert.doesNotMatch(server.slice(rejectionStart, rejectionEnd), /deleteAcceptanceMessagesForInsufficientBalance|reopenOrderAfterInsufficientBalance/);
 
-console.log("LID/c.us sender normalization and detailed deletion trace guard verified");
+console.log("LID/c.us sender normalization and no-deletion credit policy guard verified");

@@ -44,9 +44,9 @@ for (const [startMarker, endMarker] of [
   const end = server.indexOf(endMarker, start);
   const branch = server.slice(start, end);
   assert.doesNotMatch(branch, /notifyCaptainInsufficientAcceptanceBalance|notificationStatus/);
-  assert.match(branch, /notifyOfficialGroupInsufficientAcceptanceBalance/);
-  assert.match(branch, /deleteAcceptanceMessagesForInsufficientBalance/);
-  assert.match(branch, /reopenOrderAfterInsufficientBalance/);
+  assert.match(branch, /messageDeletionRequested: false/);
+  assert.match(branch, /order\.acceptance_credit_policy_unexpected_block/);
+  assert.doesNotMatch(branch, /notifyOfficialGroupInsufficientAcceptanceBalance|deleteAcceptanceMessagesForInsufficientBalance|reopenOrderAfterInsufficientBalance/);
 }
 
 const retryStart = server.indexOf('async function retryCaptainStatusNotifications');

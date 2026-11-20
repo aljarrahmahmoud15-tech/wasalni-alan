@@ -45,10 +45,9 @@ const incomingEnd = server.indexOf("// لا يصل هذا السطر إلى حا
 assert.ok(recoveryStart >= 0 && recoveryEnd > recoveryStart, "recovery branch exists");
 assert.ok(incomingStart >= 0 && incomingEnd > incomingStart, "incoming branch exists");
 for (const [label, branch] of [["recovery", server.slice(recoveryStart, recoveryEnd)], ["incoming", server.slice(incomingStart, incomingEnd)]]) {
-  assert.match(branch, /await deleteAcceptanceMessagesForInsufficientBalance\(/, `${label} keeps bounded deletion`);
-  assert.match(branch, /await notifyOfficialGroupInsufficientAcceptanceBalance\(/, `${label} uses group helper`);
-  assert.match(branch, /await reopenOrderAfterInsufficientBalance\(/, `${label} keeps reopen`);
-  assert.doesNotMatch(branch, /notifyCaptainInsufficientAcceptanceBalance|notificationStatus|captain notification/, `${label} has no private notice call or log`);
+  assert.match(branch, /messageDeletionRequested: false/, `${label} explicitly preserves the acceptance message`);
+  assert.match(branch, /order\.acceptance_credit_policy_unexpected_block/, `${label} has a defensive credit-policy audit`);
+  assert.doesNotMatch(branch, /deleteAcceptanceMessagesForInsufficientBalance|notifyOfficialGroupInsufficientAcceptanceBalance|reopenOrderAfterInsufficientBalance/, `${label} never deletes or reopens for balance`);
 }
 assert.equal((server.match(/notifyCaptainInsufficientAcceptanceBalance/g) || []).length, 1, "private helper definition remains but has no callsites");
 const retryStart = server.indexOf("async function retryCaptainStatusNotifications");

@@ -6436,12 +6436,15 @@ function acceptanceBalanceGuard(candidate, captain) {
   const company = companyUser();
   const walletOwner = captain.is_bot === 1 && BOT_FINANCIAL_MODE === "company" ? company : captain;
   if (!walletOwner) return { allowed: false, state: "stale" };
+  // Booking acceptance is allowed on credit. Manual debits/subscriptions keep
+  // their separate CAPTAIN_MIN_BALANCE_CENTS guard; an order may take the
+  // charged captain wallet below zero and the ledger records the exact result.
   const balanceGuard = evaluateBalance({
     balanceCents: Number(walletOwner.wallet_cents || 0),
     requiredCents: Number(settlement.confirmingCaptainFeeCents || 0),
-    minimumBalanceCents: CAPTAIN_MIN_BALANCE_CENTS,
+    minimumBalanceCents: Number.MIN_SAFE_INTEGER,
   });
-  return { ...balanceGuard, walletOwner };
+  return { ...balanceGuard, walletOwner, debtPolicy: "order_acceptance_allows_negative_balance" };
 }
 function latestOpenOrder(groupId) {
   return db.prepare("SELECT * FROM orders WHERE group_id=? AND status='open' AND COALESCE(archive_state,'active')='active' AND pending_message_id IS NULL ORDER BY id DESC LIMIT 1").get(groupId);
@@ -8156,69 +8159,17 @@ async function recoverPendingAcceptanceMessages(groupId) {
       continue;
     }
     if (unquotedResult?.state === "insufficient_balance") {
-      unquoted.candidate.public_trip_no = assignCandidatePublicTripNo(unquoted.candidate.id);
-      audit("order.acceptance_rejected_insufficient_balance", "order_candidate", unquoted.candidate.id, {
+      // Defensive compatibility branch only; credit acceptance must never
+      // delete the captain's «تم» message or reopen the booking.
+      audit("order.acceptance_credit_policy_unexpected_block", "order_candidate", unquoted.candidate.id, {
         acceptanceMessageId: rowMessageId,
         captainId: unquotedResult.captain?.id || null,
-        walletOwnerId: unquotedResult.walletOwner?.id || null,
         balanceCents: unquotedResult.balanceCents,
         requiredCents: unquotedResult.requiredCents,
         projectedBalanceCents: unquotedResult.projectedBalanceCents,
-        messageDeletionRequested: Boolean(rowMessageId),
+        financialMutation: false,
+        messageDeletionRequested: false,
         acceptanceMode: "unquoted",
-        recoveryMode: "unquoted",
-      });
-      const guardedDeletion = await deleteAcceptanceMessagesForInsufficientBalance({
-        groupId,
-        messageId: rowMessageId,
-        message: acceptance,
-        providedMessageIdCandidates: messageIdCandidates(acceptance),
-        reason: "insufficient_balance_acceptance_recovery",
-        candidateId: unquoted.candidate.id,
-        captainId: unquotedResult.captain?.id,
-        candidateSourceMessageId: unquoted.candidate.source_message_id,
-        balanceCents: unquotedResult.balanceCents,
-        requiredCents: unquotedResult.requiredCents,
-        publicTripNo: unquoted.candidate.public_trip_no,
-      });
-      const deletionStatus = guardedDeletion.deletionStatus;
-      const deletionResult = guardedDeletion.deletionResult;
-      const correction = await notifyOfficialGroupInsufficientAcceptanceBalance({
-        groupId,
-        sourceMessageId: rowMessageId,
-        messageId: rowMessageId,
-        deletionResult,
-        publicTripNo: unquoted.candidate.public_trip_no,
-        captainName: unquotedResult.captain?.name,
-        deletionStatus,
-      });
-      if (!["sent", "already_sent", "uncertain", "already_in_flight", "pending", "not_confirmed"].includes(correction.status)) {
-        console.warn(`[Order] official-group insufficient-balance notification ${correction.status} message=${orderTraceKey(rowMessageId)}`);
-      }
-      const reopened = await reopenOrderAfterInsufficientBalance({
-        groupId,
-        candidate: unquoted.candidate,
-        requiredCents: unquotedResult.requiredCents,
-        rejectedCaptainName: unquotedResult.captain?.name,
-        deletionStatus,
-        groupNotificationStatus: correction.status,
-      });
-      if (reopened.status !== "reopened") {
-        console.warn(`[Order] recovery insufficient-balance order reopen ${reopened.status} candidate=${unquoted.candidate.id}`);
-      }
-      logOrderTrace("acceptance_rejected_insufficient_balance", {
-        groupKey: orderTraceKey(groupId),
-        acceptanceKey: orderTraceKey(rowMessageId),
-        candidateId: unquoted.candidate.id,
-        captainId: unquotedResult.captain?.id || null,
-        requiredCents: unquotedResult.requiredCents,
-        balanceCents: unquotedResult.balanceCents,
-        deletionStatus,
-        deletionResult: deletionResult || null,
-        acceptanceMode: "unquoted",
-        correctionStatus: correction.status,
-        reopenStatus: reopened.status,
-        reopenMessageId: reopened.messageId || null,
         recoveryMode: "unquoted",
       });
       continue;
@@ -9594,69 +9545,18 @@ async function handleIncomingMessage(msg, { allowSelf = false } = {}) {
     },
   });
   if (acceptanceResult.state === "insufficient_balance") {
-    candidate.public_trip_no = assignCandidatePublicTripNo(candidate.id);
-    audit("order.acceptance_rejected_insufficient_balance", "order_candidate", candidate.id, {
+    // Defensive compatibility branch: the credit policy above makes this state
+    // unreachable. Never delete «تم», cancel the booking, or reopen it because
+    // of balance; keep the acceptance visible for the owner to review.
+    audit("order.acceptance_credit_policy_unexpected_block", "order_candidate", candidate.id, {
       acceptanceMessageId: messageId,
       captainId: acceptanceResult.captain?.id || null,
-      walletOwnerId: acceptanceResult.walletOwner?.id || null,
       balanceCents: acceptanceResult.balanceCents,
       requiredCents: acceptanceResult.requiredCents,
       projectedBalanceCents: acceptanceResult.projectedBalanceCents,
-      messageDeletionRequested: Boolean(messageId),
+      financialMutation: false,
+      messageDeletionRequested: false,
       acceptanceMode,
-      acceptanceSource,
-    });
-    const guardedDeletion = await deleteAcceptanceMessagesForInsufficientBalance({
-      groupId,
-      messageId,
-      message: msg,
-      providedMessageIdCandidates: messageIdCandidates(msg),
-      reason: "insufficient_balance_acceptance",
-      candidateId: candidate.id,
-      captainId: acceptanceResult.captain?.id,
-      candidateSourceMessageId: candidate.source_message_id,
-      balanceCents: acceptanceResult.balanceCents,
-      requiredCents: acceptanceResult.requiredCents,
-      publicTripNo: candidate.public_trip_no,
-    });
-    const deletionStatus = guardedDeletion.deletionStatus;
-    const deletionResult = guardedDeletion.deletionResult;
-    const correction = await notifyOfficialGroupInsufficientAcceptanceBalance({
-      groupId,
-      sourceMessageId: messageId,
-      messageId,
-      deletionResult,
-      publicTripNo: candidate.public_trip_no,
-      captainName: acceptanceResult.captain?.name,
-      deletionStatus,
-    });
-    if (!["sent", "already_sent", "uncertain", "already_in_flight", "pending", "not_confirmed"].includes(correction.status)) {
-      console.warn(`[Order] official-group insufficient-balance notification ${correction.status} message=${orderTraceKey(messageId)}`);
-    }
-    const reopened = await reopenOrderAfterInsufficientBalance({
-      groupId,
-      candidate,
-      requiredCents: acceptanceResult.requiredCents,
-      rejectedCaptainName: acceptanceResult.captain?.name,
-      deletionStatus,
-      groupNotificationStatus: correction.status,
-    });
-    if (reopened.status !== "reopened") {
-      console.warn(`[Order] insufficient-balance order reopen ${reopened.status} candidate=${candidate.id}`);
-    }
-    logOrderTrace("acceptance_rejected_insufficient_balance", {
-      groupKey: orderTraceKey(groupId),
-      acceptanceKey: orderTraceKey(messageId),
-      candidateId: candidate.id,
-      captainId: acceptanceResult.captain?.id || null,
-      requiredCents: acceptanceResult.requiredCents,
-      balanceCents: acceptanceResult.balanceCents,
-      deletionStatus,
-      deletionResult: deletionResult || null,
-      acceptanceMode,
-      correctionStatus: correction.status,
-      reopenStatus: reopened.status,
-      reopenMessageId: reopened.messageId || null,
       acceptanceSource,
     });
     return;
@@ -10289,9 +10189,9 @@ function settlePendingOrder(candidateId, expectedMessageId, confirmerPhone, { ad
     const company = companyUser();
     const walletOwner = captain.is_bot === 1 && BOT_FINANCIAL_MODE === "company" ? company : captain;
     if (!walletOwner) return { state: "stale" };
-    const balanceGuard = evaluateBalance({ balanceCents: Number(walletOwner.wallet_cents || 0), requiredCents: Number(settlement.confirmingCaptainFeeCents || 0), minimumBalanceCents: CAPTAIN_MIN_BALANCE_CENTS });
+    const balanceGuard = evaluateBalance({ balanceCents: Number(walletOwner.wallet_cents || 0), requiredCents: Number(settlement.confirmingCaptainFeeCents || 0), minimumBalanceCents: Number.MIN_SAFE_INTEGER });
     if (!balanceGuard.allowed) {
-      audit("order.candidate_debt_limit_blocked", "order_candidate", candidateId, { captainId: captain.id, chargedWalletId: walletOwner.id, requiredCents: balanceGuard.requiredCents, balanceCents: balanceGuard.balanceCents, projectedBalanceCents: balanceGuard.projectedBalanceCents, legacyDebtLimitCents: CAPTAIN_MIN_BALANCE_CENTS, policy: "order_settlement_rejects_negative_balance" });
+      audit("order.candidate_debt_limit_blocked", "order_candidate", candidateId, { captainId: captain.id, chargedWalletId: walletOwner.id, requiredCents: balanceGuard.requiredCents, balanceCents: balanceGuard.balanceCents, projectedBalanceCents: balanceGuard.projectedBalanceCents, legacyDebtLimitCents: CAPTAIN_MIN_BALANCE_CENTS, policy: "order_settlement_allows_negative_balance" });
       return { state: "insufficient_balance", captain, chargedWallet: walletOwner, balanceCents: balanceGuard.balanceCents, requiredCents: balanceGuard.requiredCents, projectedBalanceCents: balanceGuard.projectedBalanceCents };
     }
     const stamp = now();
@@ -10368,9 +10268,9 @@ function settleHistoricalConfirmedOrder({ orderId, captainId, acceptedMessageId,
     const company = companyUser();
     const walletOwner = captain.is_bot === 1 && BOT_FINANCIAL_MODE === "company" ? company : captain;
     if (!walletOwner) return { state: "unlinked" };
-    const balanceGuard = evaluateBalance({ balanceCents: Number(walletOwner.wallet_cents || 0), requiredCents: Number(settlement.confirmingCaptainFeeCents || 0), minimumBalanceCents: CAPTAIN_MIN_BALANCE_CENTS });
+    const balanceGuard = evaluateBalance({ balanceCents: Number(walletOwner.wallet_cents || 0), requiredCents: Number(settlement.confirmingCaptainFeeCents || 0), minimumBalanceCents: Number.MIN_SAFE_INTEGER });
     if (!balanceGuard.allowed) {
-      audit("order.history.debt_limit_blocked", "order", orderId, { captainId: captain.id, requiredCents: balanceGuard.requiredCents, balanceCents: balanceGuard.balanceCents, projectedBalanceCents: balanceGuard.projectedBalanceCents, policy: "order_settlement_rejects_negative_balance" });
+      audit("order.history.debt_limit_blocked", "order", orderId, { captainId: captain.id, requiredCents: balanceGuard.requiredCents, balanceCents: balanceGuard.balanceCents, projectedBalanceCents: balanceGuard.projectedBalanceCents, policy: "order_settlement_allows_negative_balance" });
       return { state: "insufficient_balance", captain, chargedWallet: walletOwner, balanceCents: balanceGuard.balanceCents, requiredCents: balanceGuard.requiredCents, projectedBalanceCents: balanceGuard.projectedBalanceCents };
     }
     const stamp = acceptedAt || now();
@@ -12318,7 +12218,7 @@ app.get("/api/public/operations-feed", requireOwnerAdmin, (req, res) => {
     status: { ready: Boolean(isReady), groupReceiverReady, groupConfigured: Boolean(groupId && isConfiguredGroup(groupId)), groupSuffix: groupId ? `…${groupId.replace(/\D/g, "").slice(-4)}` : null, whatsappState },
     updates: recentNotifications,
     settlements: recentSettlements,
-    policy: { normalOrder: { producerWalletRate: "12%", companyWalletRate: "3%", confirmingCaptainWalletRate: "-15%" }, order: { producerWalletRate: "12%", companyWalletRate: "3%", confirmingCaptainWalletRate: "-15%" }, captainCashRate: "100%", debtPolicyEnabled: CAPTAIN_DEBT_POLICY_ENABLED, manualWalletDebitsEnabled: CAPTAIN_MANUAL_WALLET_CHANGES_ENABLED, debtLimit: `${money(CAPTAIN_MIN_BALANCE_CENTS)} JOD for manual debits/subscriptions only`, orderSettlementDebtPolicy: "projected balances below 0.00 JOD are rejected; normal and order debit 15%", lowBalanceWarning: `${money(CAPTAIN_LOW_BALANCE_WARNING_CENTS)} JOD`, negativeBalanceAction: "negative balance is rejected; captain remains active and is never removed or disabled for insufficient balance", idempotent: true },
+    policy: { normalOrder: { producerWalletRate: "12%", companyWalletRate: "3%", confirmingCaptainWalletRate: "-15%" }, order: { producerWalletRate: "12%", companyWalletRate: "3%", confirmingCaptainWalletRate: "-15%" }, captainCashRate: "100%", debtPolicyEnabled: CAPTAIN_DEBT_POLICY_ENABLED, manualWalletDebitsEnabled: CAPTAIN_MANUAL_WALLET_CHANGES_ENABLED, debtLimit: `${money(CAPTAIN_MIN_BALANCE_CENTS)} JOD for manual debits/subscriptions only`, orderSettlementDebtPolicy: "order acceptance and settlement allow negative captain balances; normal and order debit 15%", lowBalanceWarning: `${money(CAPTAIN_LOW_BALANCE_WARNING_CENTS)} JOD`, negativeBalanceAction: "order debt is allowed and recorded as a negative balance; captain remains active", idempotent: true },
   });
 });
 
@@ -17698,7 +17598,7 @@ app.get("/api/admin/overview", requireAdmin, adminReadLimiter, v27AdminReadCache
   const customerLeads = db.prepare("SELECT COUNT(*) AS count FROM customer_leads WHERE state NOT IN ('cancelled')").get().count;
   const companyEarnings = db.prepare("SELECT COALESCE(SUM(CASE WHEN type='commission_company' THEN amount_cents ELSE 0 END),0) AS cents, COUNT(CASE WHEN type='commission_company' THEN 1 END) AS entries FROM wallet_ledger WHERE user_id=?").get(company.id);
   const companyWallet = companyWalletSummary();
-  res.json({ orders, accepted, pendingConfirmation, customerLeads, companyBalance: money(company.wallet_cents), companyWallet, companyEarnings: { total: money(companyEarnings.cents), entries: companyEarnings.entries }, wallets, ledgerMoves, cards: { issued: issuedCards, redeemed: redeemedCards, void: voidCards }, groupId: getSetting("group_id", null), rules: { normalOrders: { captainCashFromCustomer: "100%", producerWalletCredit: "12%", confirmingCaptainWalletDebit: "15%", companyWalletCredit: "3%" }, order: { captainCashFromCustomer: "100%", producerWalletCredit: "12%", confirmingCaptainWalletDebit: "15%", companyWalletCredit: "3%" }, debtPolicyEnabled: CAPTAIN_DEBT_POLICY_ENABLED, manualWalletDebitsEnabled: CAPTAIN_MANUAL_WALLET_CHANGES_ENABLED, debtLimit: `${money(CAPTAIN_MIN_BALANCE_CENTS)} JOD للخصومات اليدوية والاشتراكات فقط`, orderSettlementDebtPolicy: "يُرفض التثبيت إذا أصبح الرصيد المتوقع أقل من 0.00 دينار؛ الطلب العادي والأوردر يخصمان 15%", lowBalanceWarning: `${money(CAPTAIN_LOW_BALANCE_WARNING_CENTS)} JOD`, negativeBalanceAction: "يُرفض الرصيد السالب، مع إبقاء الكابتن نشطًا ومنع الإزالة أو التعطيل بسبب نقص الرصيد", fare: "الكابتن يستلم كامل قيمة الرحلة نقدًا من الزبون" }, confirmation: { method: "إعجاب كابتن تنزيل الطلب على رد تم المحدد", settlementAfterConfirmation: true, automatic: true } });
+  res.json({ orders, accepted, pendingConfirmation, customerLeads, companyBalance: money(company.wallet_cents), companyWallet, companyEarnings: { total: money(companyEarnings.cents), entries: companyEarnings.entries }, wallets, ledgerMoves, cards: { issued: issuedCards, redeemed: redeemedCards, void: voidCards }, groupId: getSetting("group_id", null), rules: { normalOrders: { captainCashFromCustomer: "100%", producerWalletCredit: "12%", confirmingCaptainWalletDebit: "15%", companyWalletCredit: "3%" }, order: { captainCashFromCustomer: "100%", producerWalletCredit: "12%", confirmingCaptainWalletDebit: "15%", companyWalletCredit: "3%" }, debtPolicyEnabled: CAPTAIN_DEBT_POLICY_ENABLED, manualWalletDebitsEnabled: CAPTAIN_MANUAL_WALLET_CHANGES_ENABLED, debtLimit: `${money(CAPTAIN_MIN_BALANCE_CENTS)} JOD للخصومات اليدوية والاشتراكات فقط`, orderSettlementDebtPolicy: "يُسمح بتثبيت الطلب حتى يصبح رصيد الكابتن سالبًا؛ الطلب العادي والأوردر يخصمان 15%", lowBalanceWarning: `${money(CAPTAIN_LOW_BALANCE_WARNING_CENTS)} JOD`, negativeBalanceAction: "يُسجل الرصيد السالب الناتج عن الطلب مع إبقاء الكابتن نشطًا", fare: "الكابتن يستلم كامل قيمة الرحلة نقدًا من الزبون" }, confirmation: { method: "إعجاب كابتن تنزيل الطلب على رد تم المحدد", settlementAfterConfirmation: true, automatic: true } });
 });
 app.get("/api/admin/leads", requireAdmin, adminReadLimiter, v27AdminReadCache("leads", 2000), (req, res) => {
   const rows = db.prepare("SELECT id,phone,name,direction,travel_mode,travel_date,travelers_count,state,created_at,updated_at FROM customer_leads ORDER BY updated_at DESC LIMIT 200").all();
