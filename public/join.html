@@ -173,9 +173,7 @@
             <span class="access-link-icon">i</span><span class="access-link-copy"><strong>معلومات الشبكة</strong><span>تعرّف على آلية الطلب، القبول، والتوثيق قبل البدء.</span></span><span class="access-arrow">←</span>
           </a>
         </div>
-        <div class="drawer-section-label">OFFICIAL GROUP / القروب الرسمي</div>
-        <div class="group-link-box"><input id="groupLink" value="" placeholder="جاري تحميل رابط القروب الرسمي…" readonly aria-label="رابط القروب الرسمي"><button class="copy-link" id="copyGroup" type="button">نسخ الرابط</button></div>
-        <div class="drawer-foot"><strong>للكابتن المعتمد:</strong> استخدم رابط التسجيل أولًا. بعد الموافقة، سيصلك رابط الدخول وتتم إضافتك إلى القروب التشغيلي وفق صلاحيتك.</div>
+<div class="drawer-foot"><strong>للكابتن المعتمد:</strong> استخدم رابط التسجيل أولًا. بعد الموافقة، سيصلك رابط الدخول وتتم إضافتك إلى القروب التشغيلي وفق صلاحيتك.</div>
       </aside>
     </section>
 
@@ -203,23 +201,18 @@
   </main>
   <div class="toast" id="toast">رابط القروب غير متاح حاليًا. استخدم خدمة العملاء داخل النظام.</div>
   <script>
-    let GROUP_INVITE_URL = '';
-    async function loadOfficialGroupInvite(){try{const r=await fetch('/api/group-invite');if(!r.ok)return;const d=await r.json();if(d&&d.inviteUrl){GROUP_INVITE_URL=d.inviteUrl;const el=document.getElementById('groupLink');if(el)el.value=GROUP_INVITE_URL;}}catch(e){}}
-    loadOfficialGroupInvite();
     const captainInvite = new URLSearchParams(location.search).get('invite');
     if(captainInvite){document.querySelectorAll('.access-link[href="/captain/register"],.access-link[href="/captain"]').forEach(link=>{link.href=link.getAttribute('href')+'?invite='+encodeURIComponent(captainInvite)});}
     const joinBtn = document.getElementById('joinBtn');
     const toast = document.getElementById('toast');
     const accessBackdrop = document.getElementById('accessBackdrop');
     const closeAccess = document.getElementById('closeAccess');
-    const groupLink = document.getElementById('groupLink');
     function openAccess(){accessBackdrop.classList.add('open');accessBackdrop.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';closeAccess.focus()}
     function closeAccessPanel(){accessBackdrop.classList.remove('open');accessBackdrop.setAttribute('aria-hidden','true');document.body.style.overflow='';joinBtn.focus()}
     joinBtn.addEventListener('click', openAccess);
     closeAccess.addEventListener('click', closeAccessPanel);
     accessBackdrop.addEventListener('click', (event) => { if(event.target === accessBackdrop) closeAccessPanel(); });
     document.addEventListener('keydown', (event) => { if(event.key === 'Escape' && accessBackdrop.classList.contains('open')) closeAccessPanel(); });
-    document.getElementById('copyGroup').addEventListener('click', async () => { try { await navigator.clipboard.writeText(GROUP_INVITE_URL); toast.textContent='تم نسخ رابط القروب الرسمي'; } catch { groupLink.select(); toast.textContent='حدّد الرابط وانسخه يدويًا'; } toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 3000); });
   </script>
 </body>
 </html>

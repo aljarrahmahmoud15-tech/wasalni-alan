@@ -19,9 +19,9 @@
     <div id="loginMsg" class="notice" role="status" aria-live="polite"></div>
   </section>
   <section id="setupApp" hidden>
-    <section class="card hero"><span class="eyebrow">تهيئة النسخة المستقلة</span><h1>رقم البوت وقروب «اسم القروب المهيأ»</h1><p class="muted">اتبع الخطوات بالترتيب. فحص الدعوة لا يضيف البوت إلى القروب. حفظ معرّف القروب يطلب إعادة تشغيل الخدمة قبل خطوة الانضمام، حتى يبقى القروب هو الوجهة الوحيدة المسموحة.</p><div id="connectionState" class="notice">جارٍ فحص حالة الاتصال…</div><div class="grid" style="margin-top:12px"><div class="metric"><span>رقم البوت المحدد</span><b id="botPhone">—</b></div><div class="metric"><span>الرقم المتصل حالياً</span><b id="connectedPhone">غير متصل</b></div><div class="metric"><span>القروب المسموح</span><b id="groupId" dir="ltr">غير محدد بعد</b></div></div></section>
+    <section class="card hero"><span class="eyebrow">تهيئة النسخة المستقلة</span><h1>رقم البوت وقروب «اسم القروب المهيأ»</h1><p class="muted">اتبع الخطوات بالترتيب. فحص الدعوة لا يضيف البوت إلى القروب. حفظ معرّف القروب يطلب إعادة تشغيل الخدمة قبل خطوة الانضمام، حتى يبقى القروب هو الوجهة الوحيدة المسموحة.</p><div id="connectionState" class="notice">جارٍ فحص حالة الاتصال…</div><div class="grid" style="margin-top:12px"><div class="metric"><span>رقم البوت المحدد</span><b id="botPhone">—</b></div><div class="metric"><span>الرقم المتصل حالياً</span><b id="connectedPhone">غير متصل</b></div></div></section>
     <section class="card"><div class="step"><span class="step-no">1</span><div class="step-copy"><h2>اربط رقم البوت</h2><p class="muted">اضغط لتوليد رابط QR مؤقت وآمن، ثم امسحه من هاتف الرقم المحدد: WhatsApp ← الأجهزة المرتبطة ← ربط جهاز. لا تشارك الرابط أو الرمز مع أحد.</p><div class="actions"><button id="qrButton" type="button" class="secondary">عرض QR مؤقت</button></div><div id="qrMsg" class="notice">لم يُطلب QR بعد.</div><iframe id="qrFrame" class="qr hidden" title="QR ربط WhatsApp" sandbox="allow-same-origin" referrerpolicy="no-referrer"></iframe></div></div></section>
-    <section class="card"><div class="step"><span class="step-no">2</span><div class="step-copy"><h2>تحقق من رابط القروب</h2><p class="muted">أدخل رابط الدعوة الذي زودتني به. ستظهر معاينة الاسم والمعرّف وعدد الأعضاء فقط؛ لن ينضم البوت في هذه الخطوة.</p><label for="groupName">اسم القروب المطلوب</label><input id="groupName" value="" placeholder="أدخل اسم القروب بعد التحقق من الدعوة"><label for="inviteLink">رابط دعوة القروب</label><input id="inviteLink" class="external" type="url" inputmode="url" autocomplete="off" placeholder="https://chat.whatsapp.com/…"><div class="actions row"><button id="inspectButton" type="button" class="secondary" disabled>تحقق من الدعوة</button></div><div id="invitePreview" class="notice">لم يتم التحقق من رابط.</div></div></div></section>
+    <section class="card"><div class="step"><span class="step-no">2</span><div class="step-copy"><h2>تحقق من رابط القروب</h2><p class="muted">أدخل رابط الدعوة الذي زودتني به. ستظهر معاينة الاسم والمعرّف وعدد الأعضاء فقط؛ لن ينضم البوت في هذه الخطوة.</p><label for="groupName">اسم القروب المطلوب</label><input id="groupName" value="" placeholder="أدخل اسم القروب بعد التحقق من الدعوة"><input id="inviteLink" type="hidden" value=""><div class="actions row"><button id="inspectButton" type="button" class="secondary" disabled>تحقق من الدعوة</button></div><div id="invitePreview" class="notice">لم يتم التحقق من رابط.</div></div></div></section>
     <section class="card"><div class="step"><span class="step-no">3</span><div class="step-copy"><h2>اعتمد هذا القروب وحده</h2><p class="muted">يحفظ الخادم معرّف القروب في ملف إعداد محلي مستبعد من Git. لا يُحفظ رابط الدعوة. قد تتطلب هذه الخطوة إعادة تشغيل الخدمة قبل أن يصبح القروب مسموحاً.</p><label class="check"><input id="allowlistConfirm" type="checkbox"><span>أؤكد أن المعاينة تخص القروب الذي أدخلته، وأوافق على جعله القروب الوحيد المسموح لهذه النسخة. لن تتم عضوية البوت في هذه الخطوة.</span></label><div class="actions row"><button id="saveGroupButton" type="button" disabled>حفظ معرّف القروب</button></div><div id="saveMsg" class="notice">تحقق من رابط الدعوة أولاً.</div></div></div></section>
     <section class="card"><div class="step"><span class="step-no">4</span><div class="step-copy"><h2>أدخل البوت إلى القروب</h2><p class="muted">بعد حفظ المعرّف وإعادة تشغيل الخدمة إذا طُلب ذلك، أعد التحقق من رابط الدعوة. هذا الإجراء يضيف رقم البوت إلى القروب المحدد فقط؛ لا يرسل رسالة ترحيب أو إعلاناً.</p><label class="check"><input id="joinConfirm" type="checkbox"><span>أؤكد انضمام رقم البوت المحدد إلى القروب بعد مطابقة الرابط والاسم والمعرّف الحي.</span></label><div class="actions row"><button id="joinButton" type="button" class="danger" disabled>انضمام البوت وربط القروب</button></div><div id="joinMsg" class="notice">الانضمام متوقف حتى اعتماد المعرّف والتحقق من الدعوة.</div></div></div></section>
   </section>
@@ -70,7 +70,7 @@
     state = data;
     $('botPhone').textContent = data.botPhone || 'غير محدد';
     $('connectedPhone').textContent = data.connectedPhone || (data.whatsappReady ? 'متصل' : 'غير متصل');
-    $('groupId').textContent = data.groupId || 'غير محدد بعد';
+    if ($('groupId')) $('groupId').textContent = data.groupId || 'غير محدد بعد';
     $('groupName').value = data.groupName || groupName;
     const identityOk = data.whatsappReady && data.identityMatches;
     const connectionMessage = !data.whatsappReady ? `حالة WhatsApp: ${data.whatsappState || 'بانتظار الاتصال'} · اربط الرقم المحدد عبر QR.` : identityOk ? 'رقم WhatsApp المتصل يطابق رقم البوت المحدد.' : 'الرقم المتصل لا يطابق الرقم المحدد؛ أوقف الإعداد وافصل الجلسة قبل المتابعة.';
@@ -117,7 +117,7 @@
       verifiedInvite = data.invite;
       const alreadyAllowed = Boolean(data.configured);
       const size = data.invite.size === null ? 'غير متاح' : `${data.invite.size} عضواً`;
-      setNotice('invitePreview', `الاسم: ${data.invite.groupName}\nالمعرّف: ${data.invite.groupId}\nالأعضاء: ${size}\n${alreadyAllowed ? 'المعرّف مطابق للإعداد الحالي.' : 'المعاينة فقط؛ لم يتم الانضمام أو الحفظ بعد.'}`, 'ok');
+      setNotice('invitePreview', `تم التحقق من القروب «${data.invite.groupName}». الأعضاء: ${size}. ${alreadyAllowed ? 'القروب مطابق للإعداد الحالي.' : 'المعاينة فقط؛ لم يتم الانضمام أو الحفظ بعد.'}`, 'ok');
     } catch (error) { verifiedInvite = null; setNotice('invitePreview', error.message, 'error'); }
     finally { refreshButtons(); }
   });
@@ -139,7 +139,7 @@
   $('joinButton').addEventListener('click', async () => {
     if (!verifiedInvite || joining || !$('joinConfirm').checked) return;
     const size = verifiedInvite.size === null ? 'غير معروف' : verifiedInvite.size;
-    const approved = window.confirm(`سيتم إضافة رقم البوت إلى قروب WhatsApp «${verifiedInvite.groupName}».\nالمعرّف: ${verifiedInvite.groupId}\nعدد الأعضاء في المعاينة: ${size}\nلن تُرسل أي رسالة. هل تتابع؟`);
+    const approved = window.confirm(`سيتم إضافة رقم البوت إلى قروب WhatsApp «${verifiedInvite.groupName}».\nعدد الأعضاء في المعاينة: ${size}\nلن تُرسل أي رسالة. هل تتابع؟`);
     if (!approved) return;
     joining = true; refreshButtons(); setNotice('joinMsg', 'جارٍ إعادة التحقق ثم إدخال البوت إلى القروب المحدد…');
     try {
