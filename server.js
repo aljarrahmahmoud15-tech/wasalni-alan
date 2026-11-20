@@ -91,7 +91,8 @@ function parseWhatsAppGroupsConfig(rawValue) {
 const WHATSAPP_GROUPS_CONFIG = parseWhatsAppGroupsConfig(process.env.WHATSAPP_GROUPS_JSON);
 const WHATSAPP_GROUPS_BY_ID = new Map(WHATSAPP_GROUPS_CONFIG.map((entry) => [entry.id, entry]));
 const configuredOfficialGroup = WHATSAPP_GROUPS_CONFIG.find((entry) => entry.role === "official") || WHATSAPP_GROUPS_CONFIG[0] || null;
-const WHATSAPP_GROUP_ID = process.env.WHATSAPP_GROUP_ID?.trim() || configuredOfficialGroup?.id || String(LOCAL_WHATSAPP_SETUP.groupId || "").trim();
+const WHATSAPP_SETUP_ONLY = process.env.WHATSAPP_QR_SETUP_ONLY === "true";
+const WHATSAPP_GROUP_ID = process.env.WHATSAPP_GROUP_ID?.trim() || configuredOfficialGroup?.id || (WHATSAPP_SETUP_ONLY ? "" : String(LOCAL_WHATSAPP_SETUP.groupId || "").trim());
 const WHATSAPP_GROUP_NAME = process.env.WHATSAPP_GROUP_NAME?.trim() || configuredOfficialGroup?.name || String(LOCAL_WHATSAPP_SETUP.groupName || "قروب التشغيل المحدد من البيئة").trim();
 // Legacy compatibility marker: const WHATSAPP_GROUP_ID = process.env.WHATSAPP_GROUP_ID?.trim() || "";
 // Legacy compatibility marker: const configuredEnvironmentGroup = typeof WHATSAPP_GROUP_ID === "string" ? WHATSAPP_GROUP_ID : "";
@@ -99,7 +100,7 @@ const WHATSAPP_GROUP_NAME = process.env.WHATSAPP_GROUP_NAME?.trim() || configure
 if (WHATSAPP_GROUPS_CONFIG.length && !WHATSAPP_GROUPS_BY_ID.has(WHATSAPP_GROUP_ID)) {
   throw new Error("WHATSAPP_GROUP_ID must be present in WHATSAPP_GROUPS_JSON when both are configured");
 }
-if (process.env.RENDER && WHATSAPP_ENABLED && !WHATSAPP_GROUP_ID && process.env.WHATSAPP_QR_SETUP_ONLY !== "true") throw new Error("WHATSAPP_GROUP_ID is required when WhatsApp is enabled; refusing an unlocked WhatsApp session");
+if (process.env.RENDER && WHATSAPP_ENABLED && !WHATSAPP_GROUP_ID && !WHATSAPP_SETUP_ONLY) throw new Error("WHATSAPP_GROUP_ID is required when WhatsApp is enabled; refusing an unlocked WhatsApp session");
 // Keep LocalAuth namespaces independent across cloned Render services. When
 // WHATSAPP_CLIENT_ID is not supplied, derive a stable fallback from this
 // service's own phone and group instead of using a shared constant.
@@ -15533,7 +15534,7 @@ app.get("/api/admin/whatsapp/setup-state", requireOwnerAdmin, (req, res) => {
     botPhone: displayPhone(BOT_PHONE_INTL || BOT_PHONE) || null,
     connectedPhone: isReady ? displayPhone(connectedBotPhone()) : null,
     identityMatches: isReady ? whatsappSetupPhoneMatches() : null,
-    whatsappReady: Boolean(isReady),
+    whatsappReady: Boolean(isReady || (WHATSAPP_SETUP_ONLY && ["authenticated", "setup_only"].includes(String(whatsappState || "")))),
     whatsappState,
     groupName: WHATSAPP_GROUP_NAME,
     groupId: WHATSAPP_GROUP_ID || null,
@@ -15544,7 +15545,7 @@ app.get("/api/admin/whatsapp/setup-state", requireOwnerAdmin, (req, res) => {
   });
 });
 app.post("/api/admin/whatsapp/setup-group/inspect", requireOwnerAdmin, adminMutationLimiter, async (req, res) => {
-  if (!client || !isReady) return res.status(503).json({ error: "اربط رقم البوت عبر QR أولًا." });
+  if (!client || !(isReady || (WHATSAPP_SETUP_ONLY && ["authenticated", "setup_only"].includes(String(whatsappState || "")))) ) return res.status(503).json({ error: "اربط رقم البوت عبر QR أولًا." });
   if (!whatsappSetupPhoneMatches()) return res.status(409).json({ error: "رقم WhatsApp المتصل لا يطابق رقم البوت المحدد لهذه النسخة." });
   try {
     const invite = await getVerifiedWhatsAppSetupInvite(req.body?.inviteLink, req.body?.groupName);
