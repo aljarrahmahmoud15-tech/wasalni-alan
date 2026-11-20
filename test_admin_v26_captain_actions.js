@@ -51,6 +51,18 @@ assert.doesNotMatch(page, /\/api\/admin\/group\/sync-captains/);
 assert.doesNotMatch(page, /\/api\/admin\/captain-wallet-pool\/(?:execute|distribute|withdraw)/);
 assert.doesNotMatch(page, /161/);
 assert.doesNotMatch(page, /243/);
+assert.match(server, /app\.post\("\/api\/admin\/captain-invites\/:id\/decision", requireAdmin, adminMutationLimiter, async/);
+for (const marker of [
+  'data-invite-decision="approve"',
+  'data-invite-decision="reject"',
+  'function decideCaptainInvite',
+  '/api/admin/captain-invites/',
+  'decision,note',
+  "String(item.status||'').toLowerCase()==='pending'",
+  'window.prompt',
+  'item.disabled=true',
+]) assert.match(page, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+assert.match(page, /if\(pending\)\{actions=/);
 
 const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
 assert.ok(scripts.length > 0, 'V26 page must contain a script');
