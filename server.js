@@ -210,8 +210,8 @@ const CAPTAIN_DEBT_POLICY_ENABLED = String(process.env.CAPTAIN_DEBT_POLICY_ENABL
 // Owner policy: manual wallet changes are available only through
 // owner-authenticated routes. Staff and dashboard-token callers are blocked.
 const CAPTAIN_MANUAL_WALLET_CHANGES_ENABLED = CAPTAIN_DEBT_POLICY_ENABLED && String(process.env.CAPTAIN_MANUAL_WALLET_CHANGES_ENABLED || "false").trim().toLowerCase() === "true";
-const COMPANY_BRAND_NAME = "شركة الجراح للنقل";
-const COMPANY_BRAND_ENGLISH = "ALJARRAH TRANSPORT";
+const COMPANY_BRAND_NAME = "♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟";
+const COMPANY_BRAND_ENGLISH = "♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟";
 // The operational bot is always settled through the internal company wallet.
 const BOT_FINANCIAL_MODE = "company";
 const WHATSAPP_CLIENT_ID = process.env.WHATSAPP_CLIENT_ID?.trim() || `aljarah-${WHATSAPP_IDENTITY_SCOPE}`;
@@ -336,10 +336,10 @@ const MEMORY_PRUNE_COOLDOWN_MS = Math.max(60 * 1000, Number(process.env.MEMORY_P
 const MEMORY_RECYCLE_INTERVAL_MS = Math.max(60000, Number(process.env.MEMORY_RECYCLE_INTERVAL_MS || 120000));
 const RUNTIME_TEMP_CLEANUP_INTERVAL_MS = Math.max(5 * 60 * 1000, Number(process.env.RUNTIME_TEMP_CLEANUP_INTERVAL_MS || 15 * 60 * 1000));
 const RUNTIME_TEMP_FILE_MAX_AGE_MS = Math.max(15 * 60 * 1000, Number(process.env.RUNTIME_TEMP_FILE_MAX_AGE_MS || 60 * 60 * 1000));
-const GROUP_BRAND_NAME = "شركة الجراح للنقل | شبكة التشغيل اللوجستي";
-const GROUP_BRAND_DESCRIPTION = "قروب التشغيل الرسمي لشركة الجراح للنقل للنقل والخدمات اللوجستية. هنا تُنشر الطلبات، يستلم الكابتن الرحلة، ويجري التوثيق وفق النظام.";
+const GROUP_BRAND_NAME = "♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟";
+const GROUP_BRAND_DESCRIPTION = "قروب التشغيل الرسمي ل♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 للنقل والخدمات اللوجستية. هنا تُنشر الطلبات، يستلم الكابتن الرحلة، ويجري التوثيق وفق النظام.";
 const GROUP_BRAND_IMAGE_URL = process.env.GROUP_BRAND_IMAGE_URL?.trim() || "";
-const GROUP_BRAND_WELCOME = "أهلًا بكم في شبكة التشغيل اللوجستي لشركة الجراح للنقل.\n\nالطلبات والرحلات والمحافظ تُدار بمسار واضح وموثق. يرجى الالتزام بصيغة الطلب المعتمدة، وعدم إرسال أي طلب ناقص التفاصيل.\n\nخدمة العملاء جاهزة للمساعدة داخل النظام.";
+const GROUP_BRAND_WELCOME = "أهلًا بكم في شبكة التشغيل اللوجستي ل♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟.\n\nالطلبات والرحلات والمحافظ تُدار بمسار واضح وموثق. يرجى الالتزام بصيغة الطلب المعتمدة، وعدم إرسال أي طلب ناقص التفاصيل.\n\nخدمة العملاء جاهزة للمساعدة داخل النظام.";
 const pendingAdminSends = new Map();
 const adminSendResults = new Map();
 const loginRate = new Map();
@@ -898,7 +898,7 @@ app.post("/api/public/special-bookings/:id/confirm", publicSpecialBookingLimiter
   const next = db.prepare("SELECT * FROM special_booking_requests WHERE id=?").get(id);
   audit("special_booking.customer_confirmed", "special_booking", id, { requestCode: next.request_code, financialMutation: false });
   void notifyOperations({ event: `special_booking.customer_confirmed.${id}`, title: "تأكيد العميل للحجز الخاص", lines: [`الطلب: ${next.request_code}`, `العميل: ${next.customer_name}`, "تم تأكيد السعر/المسار من العميل؛ ينتظر نشر المالك إلى قروب التشغيل."], ownersOnly: true }).catch(() => null);
-  res.json({ success: true, request: specialBookingRequestResponse(next, req), message: "تم تأكيد طلبك بنجاح. سيكمل فريق شركة الجراح للنقل تجهيز الرحلة." });
+  res.json({ success: true, request: specialBookingRequestResponse(next, req), message: "تم تأكيد طلبك بنجاح. سيكمل فريق ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 تجهيز الرحلة." });
 });
 app.get("/v27", v27PageLimiter, (req, res) => {
   res.setHeader("Cache-Control", "no-cache");
@@ -3055,14 +3055,14 @@ async function runBalanceNotificationBroadcast({ runKey, members }) {
 const CAPTAIN_COMPLETION_ANNOUNCEMENT_VERSION = "company-completion-v1";
 const CAPTAIN_COMPLETION_ANNOUNCEMENT_CONFIRMATION = "SEND_COMPANY_COMPLETION_ANNOUNCEMENT";
 function captainCompletionAnnouncementContent() {
-  const title = "إعلان اكتمال شركة الجراح للنقل";
+  const title = "إعلان اكتمال ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟";
   const lines = [
-    "تم بحمد الله اكتمال تجهيز وتشغيل شركة الجراح للنقل.",
+    "تم بحمد الله اكتمال تجهيز وتشغيل ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟.",
     "تم تفعيل مسار الطلبات والتأكيد والتسوية المالية.",
     "طريقة العمل المعتمدة: يُنشر السعر في القروب الرسمي، ثم يرد الكابتن المنفّذ بكلمة «تم»، ويُستكمل اعتماد الحجز والتسوية حسب المسار المعتمد.",
     "ستصلكم الإشعارات الرسمية عند تسجيل العمليات المهمة.",
     `بوابة الكابتن: ${captainAppUrl(PUBLIC_APP_URL)}`,
-    "شكرًا لتعاونكم مع شركة الجراح للنقل – Aljarrah Transport.",
+    "شكرًا لتعاونكم مع ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 – ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟.",
   ];
   return { title, lines, caption: brandedMessage(title, lines) };
 }
@@ -3210,7 +3210,7 @@ async function notifyCaptainNegativeBalance({ captainId, balanceCents, reason, r
   const captain = db.prepare("SELECT id,phone,name,role,active,is_bot,account_status FROM users WHERE id=? LIMIT 1").get(Number(captainId));
   if (!captain || captain.role !== "captain" || captain.is_bot === 1 || (captain.account_status !== "active" && !zeroBalanceEligible && numericBalance >= 0)) return { status: "ineligible" };
   const isZeroBalance = numericBalance === 0;
-  const title = isZeroBalance ? "إشعار نفاد رصيد المحفظة" : "إشعار رصيد مستحق من شركة الجراح للنقل";
+  const title = isZeroBalance ? "إشعار نفاد رصيد المحفظة" : "إشعار رصيد مستحق من ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟";
   const notificationEvent = isZeroBalance ? "captain.wallet.zero_balance" : "captain.wallet.negative";
   const safeReference = String(reference || "WALLET").trim().slice(0, 100) || "WALLET";
   const removalEvidence = removalContext?.allowUnconfirmedRemoval === true
@@ -3242,7 +3242,7 @@ async function notifyCaptainNegativeBalance({ captainId, balanceCents, reason, r
   const removalLine = removal.status === "removal_paused"
     ? "يبقى حسابك نشطًا ولن تتم إزالتك من القروب بسبب الرصيد السالب وفق سياسة الحد الأدنى 0.00 د.أ."
     : removal.status === "removed" || removal.status === "already_removed" || removal.status === "not_in_group"
-      ? "تم إيقاف الحساب وإزالتك من قروب شركة الجراح للنقل إلى حين تسديد الرصيد المستحق."
+      ? "تم إيقاف الحساب وإزالتك من قروب ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 إلى حين تسديد الرصيد المستحق."
       : removal.status === "account_suspended_whatsapp_unavailable" || removal.status === "group_unavailable" || removal.status === "remove_failed"
         ? "تم إيقاف الحساب في النظام، وتعذرت إزالته من القروب حاليًا؛ ستتم إعادة المحاولة تلقائيًا."
         : "تم تسجيل الرصيد المستحق، وسيبقى الحساب معزولًا حتى تسوية الدين بقرار إداري.";
@@ -3254,7 +3254,7 @@ async function notifyCaptainNegativeBalance({ captainId, balanceCents, reason, r
     removalLine,
     `سبب الحركة: ${String(reason || "حركة مالية").trim().slice(0, 160)}`,
     `يمكنك الدخول إلى بوابة الكابتن من هنا: ${captainAppUrl(PUBLIC_APP_URL)}`,
-    "شكرًا لتعاونك مع شركة الجراح للنقل – Aljarrah Transport.",
+    "شكرًا لتعاونك مع ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 – ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟.",
   ];
   const message = brandedMessage(title, lines);
   const phone = phoneWithCountry(captain.phone);
@@ -4674,7 +4674,7 @@ function captainGroupWelcomeMessage(name, baseUrl = process.env.PUBLIC_BASE_URL 
   return [
     "━━━━━━━━━━━━━━━━━━",
     "بطاقة ترحيب الكابتن",
-    `أهلًا بك يا كابتن ${displayName} في «شركة الجراح للنقل».`,
+    `أهلًا بك يا كابتن ${displayName} في «♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟».`,
     "تم اعتماد انضمامك إلى شبكة التشغيل الرسمية.",
     "لتحميل طلب: اكتب السعر ثم القيمة، مثال: السعر 10.",
     "كابتن التنفيذ يرد على رسالة الطلب نفسها بكلمة «تم»، باقتباس أو بدونه.",
@@ -6598,7 +6598,7 @@ async function renderCaptainWelcomeCardMedia(name, baseUrl = process.env.PUBLIC_
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1120" viewBox="0 0 1080 1120">
     <defs><linearGradient id="welcome-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#071b2a"/><stop offset=".55" stop-color="#0d3b46"/><stop offset="1" stop-color="#06231f"/></linearGradient><linearGradient id="shield-border" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#effff9"/><stop offset=".28" stop-color="#58e2b0"/><stop offset=".65" stop-color="#159477"/><stop offset="1" stop-color="#f6c84c"/></linearGradient><linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".42"/><stop offset=".45" stop-color="#a7f3d0" stop-opacity=".13"/><stop offset="1" stop-color="#34d399" stop-opacity=".06"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#34d399" stop-opacity=".42"/><stop offset="1" stop-color="#34d399" stop-opacity="0"/></radialGradient></defs>
     <rect width="1080" height="1120" fill="#04121c"/><rect x="18" y="18" width="1044" height="1084" rx="42" fill="url(#welcome-bg)" stroke="url(#shield-border)" stroke-width="6"/>
-    <text x="540" y="70" text-anchor="middle" fill="#f6c84c" font-size="25" font-family="Arial, sans-serif" font-weight="700" letter-spacing="2">ALJARRAH TRANSPORT • OFFICIAL CAPTAIN CARD</text>
+    <text x="540" y="70" text-anchor="middle" fill="#f6c84c" font-size="25" font-family="Arial, sans-serif" font-weight="700" letter-spacing="2">♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 • OFFICIAL CAPTAIN CARD</text>
     <text x="540" y="116" text-anchor="middle" fill="#a7f3d0" font-size="31" font-family="Noto Sans Arabic, Noto Naskh Arabic, Arial, sans-serif" font-weight="700">درع ترحيب الكابتن</text>
     <path d="M540 146 L862 246 L842 688 Q820 850 540 1012 Q260 850 238 688 L218 246 Z" fill="url(#shield-border)" filter="url(#shield-shadow)"/>
     <path d="M540 168 L832 258 L812 678 Q790 823 540 972 Q290 823 268 678 L248 258 Z" fill="#071c26" stroke="#0a806d" stroke-width="7"/>
@@ -6606,7 +6606,7 @@ async function renderCaptainWelcomeCardMedia(name, baseUrl = process.env.PUBLIC_
     ${logo}
     <text x="540" y="366" text-anchor="middle" fill="#f6c84c" font-size="19" font-family="Noto Sans Arabic, Noto Naskh Arabic, Arial, sans-serif" font-weight="700">بطاقة اعتماد وترحيب</text>
     <text x="540" y="415" text-anchor="middle" fill="#a7f3d0" font-size="30" font-family="Noto Sans Arabic, Noto Naskh Arabic, Arial, sans-serif" font-weight="700">أهلًا بك يا كابتن ${safeName}</text>
-    <text x="540" y="457" text-anchor="middle" fill="#effff9" font-size="24" font-family="Noto Sans Arabic, Noto Naskh Arabic, Arial, sans-serif" font-weight="700">في شبكة «شركة الجراح للنقل» الرسمية</text>
+    <text x="540" y="457" text-anchor="middle" fill="#effff9" font-size="24" font-family="Noto Sans Arabic, Noto Naskh Arabic, Arial, sans-serif" font-weight="700">في شبكة «♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟» الرسمية</text>
     <text x="540" y="502" text-anchor="middle" fill="#b8d7d0" font-size="20" font-family="Noto Sans Arabic, Noto Naskh Arabic, Arial, sans-serif">تم اعتماد انضمامك إلى شبكة التشغيل</text>
     <text x="540" y="538" text-anchor="middle" fill="#a7f3d0" font-size="20" font-family="Noto Sans Arabic, Noto Naskh Arabic, Arial, sans-serif" font-weight="700">معًا لتنظيم أسرع وتشغيل أوضح</text>
     <path d="M352 566 H728" stroke="#f6c84c" stroke-opacity=".55" stroke-width="2"/>
@@ -11478,7 +11478,7 @@ app.post("/api/admin/captain-invites/send", requireAdmin, async (req, res) => {
   const result = db.prepare("INSERT INTO captain_invites(token_hash,token_last8,token_ciphertext,status,created_at,updated_at,expires_at) VALUES(?,?,?, ?,?,?,?)").run(inviteTokenHash(token), token.slice(-8), tokenCiphertext, "issued", stamp, stamp, expiresAt);
   const inviteUrl = captainGatewayUrl(captainInviteBaseUrl(req), token);
   audit("captain.invite.issued_for_phone", "captain_invite", result.lastInsertRowid, { phone, expiresAt });
-  const notified = await sendBotText(`${phone}@c.us`, `دعوة التسجيل الأولى في شركة الجراح للنقل\n\nافتح بوابة التشغيل الرسمية، اضغط زر التشغيل الأصفر، ثم اختر «تسجيل كابتن جديد» لإدخال اسمك واختيار رقم سري من 5 أرقام.\nالرابط صالح لدعوة واحدة حتى ${expiresAt.slice(0, 10)}: ${inviteUrl}`);
+  const notified = await sendBotText(`${phone}@c.us`, `دعوة التسجيل الأولى في ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟\n\nافتح بوابة التشغيل الرسمية، اضغط زر التشغيل الأصفر، ثم اختر «تسجيل كابتن جديد» لإدخال اسمك واختيار رقم سري من 5 أرقام.\nالرابط صالح لدعوة واحدة حتى ${expiresAt.slice(0, 10)}: ${inviteUrl}`);
   res.status(201).json({ success: true, id: result.lastInsertRowid, phone, inviteUrl, expiresAt, notified });
 });
 app.post("/api/admin/captain-invites/import", requireAdmin, (req, res) => {
@@ -11629,7 +11629,7 @@ app.post("/api/admin/captain-invites/:id/decision", requireAdmin, adminMutationL
   if (decision === "reject") {
     db.prepare("UPDATE captain_invites SET status='rejected',decision_note=?,decided_at=?,updated_at=?,pin_hash=NULL,pin_ciphertext=NULL WHERE id=? AND status='pending'").run(note || "تم رفض الطلب من الشركة", stamp, stamp, id);
     audit("captain.join.rejected", "captain_invite", id, { phone: invite.phone, note });
-    const notified = invite.phone ? await sendBotText(`${phoneWithCountry(invite.phone)}@c.us`, `تم رفض طلب الانضمام إلى شركة الجراح للنقل.\\n${note ? `السبب: ${note}` : "يمكنك التواصل مع الشركة للاستفسار."}`) : false;
+    const notified = invite.phone ? await sendBotText(`${phoneWithCountry(invite.phone)}@c.us`, `تم رفض طلب الانضمام إلى ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟.\\n${note ? `السبب: ${note}` : "يمكنك التواصل مع الشركة للاستفسار."}`) : false;
     void notifyOperations({ event: "captain.join.rejected", title: "تأكيد رفض طلب انضمام", lines: [`الاسم: ${invite.name || "غير محدد"}`, `الهاتف: ${invite.phone || "غير محدد"}`, note ? `السبب: ${note}` : "تم رفض الطلب من الشركة."], ownersOnly: true });
     return res.json({ success: true, status: "rejected", notified });
   }
@@ -11818,7 +11818,7 @@ app.post("/api/customer/pin-recovery/request-code", async (req, res) => {
     db.prepare("DELETE FROM customer_auth_challenges WHERE customer_account_id=? AND purpose='pin_recovery' AND verified_at IS NULL").run(customer.id);
     db.prepare("INSERT INTO customer_auth_challenges(customer_account_id,phone,purpose,code_hash,attempts,expires_at,created_at) VALUES(?,?,?,?,?,?,?)").run(customer.id, customer.phone, "pin_recovery", customerAuthCodeHash(customer.phone, code), 0, expiresAt, stamp);
   })();
-  const sent = await sendBotText(`${customer.phone}@c.us`, `رمز استرجاع حساب العميل في شركة الجراح للنقل: ${code}\nصالح لمدة 10 دقائق. لا تشاركه مع أي شخص.`);
+  const sent = await sendBotText(`${customer.phone}@c.us`, `رمز استرجاع حساب العميل في ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟: ${code}\nصالح لمدة 10 دقائق. لا تشاركه مع أي شخص.`);
   if (!sent) {
     db.prepare("DELETE FROM customer_auth_challenges WHERE customer_account_id=? AND purpose='pin_recovery' AND verified_at IS NULL").run(customer.id);
     return res.status(503).json({ error: "تعذر إرسال رمز WhatsApp حاليًا" });
@@ -11936,7 +11936,7 @@ app.post("/api/captain/pin-recovery/request-code", async (req, res) => {
     db.prepare("DELETE FROM captain_auth_challenges WHERE captain_user_id=? AND purpose='pin_recovery' AND verified_at IS NULL").run(user.id);
     db.prepare("INSERT INTO captain_auth_challenges(captain_user_id,phone,purpose,code_hash,attempts,expires_at,created_at) VALUES(?,?,?,?,?,?,?)").run(user.id, user.phone, "pin_recovery", captainAuthCodeHash(user.phone, code), 0, expiresAt, stamp);
   })();
-  const sent = await sendBotText(`${user.phone}@c.us`, `رمز استرجاع رمز دخول بوابة الكابتن في شركة الجراح للنقل: ${code}\nصالح لمدة 10 دقائق. لا تشاركه مع أي شخص.`);
+  const sent = await sendBotText(`${user.phone}@c.us`, `رمز استرجاع رمز دخول بوابة الكابتن في ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟: ${code}\nصالح لمدة 10 دقائق. لا تشاركه مع أي شخص.`);
   if (!sent) {
     db.prepare("DELETE FROM captain_auth_challenges WHERE captain_user_id=? AND purpose='pin_recovery' AND verified_at IS NULL").run(user.id);
     return res.status(503).json({ error: "تعذر إرسال رمز WhatsApp حاليًا" });
@@ -11997,7 +11997,7 @@ app.post("/api/captain/whatsapp/request-code", async (req, res) => {
     db.prepare("DELETE FROM captain_auth_challenges WHERE captain_user_id=? AND purpose='login' AND verified_at IS NULL").run(user.id);
     db.prepare("INSERT INTO captain_auth_challenges(captain_user_id,phone,purpose,code_hash,attempts,expires_at,created_at) VALUES(?,?,?,?,?,?,?)").run(user.id, user.phone, "login", captainAuthCodeHash(user.phone, code), 0, expiresAt, stamp);
   })();
-  const sent = await sendBotText(`${user.phone}@c.us`, `رمز دخول بوابة الكابتن في شركة الجراح للنقل: ${code}\nصالح لمدة 10 دقائق. لا تشاركه مع أي شخص.`);
+  const sent = await sendBotText(`${user.phone}@c.us`, `رمز دخول بوابة الكابتن في ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟: ${code}\nصالح لمدة 10 دقائق. لا تشاركه مع أي شخص.`);
   if (!sent) {
     db.prepare("DELETE FROM captain_auth_challenges WHERE captain_user_id=? AND purpose='login' AND verified_at IS NULL").run(user.id);
     return res.status(503).json({ error: "تعذر إرسال رمز WhatsApp حاليًا" });
@@ -14131,7 +14131,7 @@ app.post("/api/admin/group/reset-recreate", requireAdmin, async (req, res) => {
   fs.mkdirSync(backupDir, { recursive: true });
   const backupName = "pre-group-reset-" + Date.now() + ".sqlite";
   const backupPath = path.join(backupDir, backupName);
-  const groupName = String(req.body?.groupName || "شركة الجراح للنقل — شبكة التشغيل الرسمية").trim().slice(0, 100) || "شركة الجراح للنقل — شبكة التشغيل الرسمية";
+  const groupName = String(req.body?.groupName || "♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 — شبكة التشغيل الرسمية").trim().slice(0, 100) || "♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 — شبكة التشغيل الرسمية";
   const operationId = "RESET-" + crypto.randomBytes(5).toString("hex").toUpperCase();
   groupCreateInFlight = true;
   groupCreateState = { status: "reading_current_group", operationId, startedAt: now(), finishedAt: null, error: null, groupId: null, participants: [], reset: true, oldGroupId, backupName };
@@ -14151,7 +14151,7 @@ app.post("/api/admin/group/finalize-created", requireAdmin, (req, res) => {
   const phones = [...new Set((groupCreateState.participants || []).map((participant) => phoneWithCountry(participant && participant.phone)).filter((phone) => isValidJordanPhone(phone) && !botPhones.has(phone) && !blockedPhones.has(phone)))];
   if (!phones.length) return res.status(409).json({ error: "No eligible members are available for recovery" });
   const operationId = "RECOVER-" + crypto.randomBytes(5).toString("hex").toUpperCase();
-  const groupName = String(req.body?.groupName || "شركة الجراح للنقل — شبكة التشغيل الرسمية").trim().slice(0, 100) || "شركة الجراح للنقل — شبكة التشغيل الرسمية";
+  const groupName = String(req.body?.groupName || "♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 — شبكة التشغيل الرسمية").trim().slice(0, 100) || "♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 — شبكة التشغيل الرسمية";
   groupCreateInFlight = true;
   groupCreateState = { ...groupCreateState, status: "recovering", operationId, startedAt: now(), finishedAt: null, error: null, groupId, participants: phones.map((phone) => ({ phone, status: "pending" })), recoverable: true };
   void finalizeCreatedGroupInBackground({ operationId, groupId, groupName, phones });
@@ -14197,7 +14197,7 @@ async function sendGroupMemberInvitesInBackground({ operationId, sourceGroupId, 
     const gateway = captainGatewayUrl(process.env.PUBLIC_BASE_URL || "");
     const title = "تم تسجيلك في شبكة التشغيل";
     const lines = [
-      "تم تسجيل رقمك ضمن أعضاء شبكة شركة الجراح للنقل التشغيلية.",
+      "تم تسجيل رقمك ضمن أعضاء شبكة ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 التشغيلية.",
       "هذا ليس تسجيل كابتن جديدًا.",
       "افتح البوابة الرسمية واضغط: «دخول الكابتن».",
       `البوابة الرسمية: ${gateway}`,
@@ -14386,7 +14386,7 @@ app.get("/api/admin/group/send-member-invites", requireAdmin, (req, res) => {
   if (sourceGroupId !== WHATSAPP_GROUP_ID || groupId !== WHATSAPP_GROUP_ID) return res.status(403).json({ error: "Cross-group operations are disabled by Server 2 isolation policy" });
   if (req.query.execute !== "1") return res.json({ success: true, ready: true, groupId, sourceGroupId, message: "Use execute=1 to send official invite cards." });
   if (!sourceGroupId.endsWith("@g.us") || !groupId.endsWith("@g.us") || sourceGroupId === groupId) return res.status(400).json({ error: "Source and destination group ids must be valid and different" });
-  const groupName = String(req.query.groupName || "شركة الجراح للنقل — شبكة التشغيل الرسمية").trim().slice(0, 100) || "شركة الجراح للنقل — شبكة التشغيل الرسمية";
+  const groupName = String(req.query.groupName || "♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 — شبكة التشغيل الرسمية").trim().slice(0, 100) || "♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 — شبكة التشغيل الرسمية";
   const operationId = "INVITE-" + crypto.randomBytes(5).toString("hex").toUpperCase();
   groupInviteInFlight = true;
   groupInviteState = { status: "queued", operationId, startedAt: now(), finishedAt: null, error: null, groupId, sourceGroupId, inviteUrl: null, participants: [] };
@@ -14401,7 +14401,7 @@ app.post("/api/admin/group/finalize-existing", requireAdmin, (req, res) => {
   const groupId = String(req.body?.groupId || "").trim();
   if (sourceGroupId !== WHATSAPP_GROUP_ID || groupId !== WHATSAPP_GROUP_ID) return res.status(403).json({ error: "Cross-group operations are disabled by Server 2 isolation policy" });
   if (!sourceGroupId.endsWith("@g.us") || !groupId.endsWith("@g.us") || sourceGroupId === groupId) return res.status(400).json({ error: "Source and destination group ids must be valid and different" });
-  const groupName = String(req.body?.groupName || "شركة الجراح للنقل — شبكة التشغيل الرسمية").trim().slice(0, 100) || "شركة الجراح للنقل — شبكة التشغيل الرسمية";
+  const groupName = String(req.body?.groupName || "♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 — شبكة التشغيل الرسمية").trim().slice(0, 100) || "♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 — شبكة التشغيل الرسمية";
   const operationId = "RECOVER-" + crypto.randomBytes(5).toString("hex").toUpperCase();
   groupCreateInFlight = true;
   groupCreateState = { status: "reading_source_group", operationId, startedAt: now(), finishedAt: null, error: null, groupId, sourceGroupId, participants: [], recovered: true };
@@ -14417,7 +14417,7 @@ app.get("/api/admin/group/finalize-existing", requireAdmin, (req, res) => {
   const groupId = String(req.query.groupId || "").trim();
   if (sourceGroupId !== WHATSAPP_GROUP_ID || groupId !== WHATSAPP_GROUP_ID) return res.status(403).json({ error: "Cross-group operations are disabled by Server 2 isolation policy" });
   if (!sourceGroupId.endsWith("@g.us") || !groupId.endsWith("@g.us") || sourceGroupId === groupId) return res.status(400).json({ error: "Source and destination group ids must be valid and different" });
-  const groupName = String(req.query.groupName || "شركة الجراح للنقل — شبكة التشغيل الرسمية").trim().slice(0, 100) || "شركة الجراح للنقل — شبكة التشغيل الرسمية";
+  const groupName = String(req.query.groupName || "♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 — شبكة التشغيل الرسمية").trim().slice(0, 100) || "♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 — شبكة التشغيل الرسمية";
   const operationId = "RECOVER-" + crypto.randomBytes(5).toString("hex").toUpperCase();
   groupCreateInFlight = true;
   groupCreateState = { status: "reading_source_group", operationId, startedAt: now(), finishedAt: null, error: null, groupId, sourceGroupId, participants: [], recovered: true };
@@ -14429,7 +14429,7 @@ app.post("/api/admin/group/create", requireAdmin, async (req, res) => {
   if (groupCreateInFlight) return res.status(409).json({ error: "A group creation request is already in progress", operationId: groupCreateState.operationId });
   if (getSetting("group_id", null)) return res.status(409).json({ error: "A production group is already configured" });
   if (groupCreateState.status === "failed" && groupCreateState.groupId) return res.status(409).json({ error: "A group was created but participant addition did not finish; verify the group before retrying", groupId: groupCreateState.groupId, operationId: groupCreateState.operationId });
-  const groupName = String(req.body.groupName || "شركة الجراح للنقل للنقل والخدمات اللوجستية — الطلبات الرسمية").trim();
+  const groupName = String(req.body.groupName || "♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 للنقل والخدمات اللوجستية — الطلبات الرسمية").trim();
   const rawPhones = Array.isArray(req.body.phones) ? req.body.phones : [];
   const phones = [...new Set(rawPhones.map(phoneWithCountry).filter(Boolean))];
   if (!groupName || groupName.length > 100) return res.status(400).json({ error: "Invalid group name" });
@@ -15318,7 +15318,7 @@ app.get("/api/admin/wallet/:phone", requireBotWalletOwner, (req, res) => {
 
 app.post("/api/admin/group", requireAdmin, (req, res) => {
   const groupId = String(req.body.groupId || "").trim();
-  const groupName = String(req.body.groupName || "قروب شركة الجراح للنقل").trim();
+  const groupName = String(req.body.groupName || "قروب ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟").trim();
   if (!groupId || !groupId.endsWith("@g.us")) return res.status(400).json({ error: "groupId must end with @g.us" });
   if (!WHATSAPP_GROUP_ID || groupId !== WHATSAPP_GROUP_ID) return res.status(403).json({ error: "Only Server 2's configured environment group may be active" });
   configureGroupId(groupId, groupName);
@@ -15329,7 +15329,7 @@ app.post("/api/admin/group", requireAdmin, (req, res) => {
 app.get("/api/admin/group/use-original", requireAdmin, async (req, res) => {
   if (!client || !isReady) return res.status(503).json({ error: "Bot not ready" });
   const groupId = WHATSAPP_GROUP_ID;
-  const groupName = "🔥 شركة الجراح للنقل 🔥 🔥Aljarrah Transport🔥";
+  const groupName = "🔥 ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 🔥 🔥♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟🔥";
   const chat = await readGroupSnapshot(groupId) || await resolveGroupChat(groupId);
   if (!chat || !chat.isGroup || !Array.isArray(chat.participants) || chat.participants.length < 1) return res.status(502).json({ error: "The original active WhatsApp group could not be verified" });
   const stamp = now();
@@ -15375,7 +15375,7 @@ app.get("/api/admin/group/delete-unapproved", requireAdmin, async (req, res) => 
   const groupId = String(req.query.groupId || "").trim();
   const newGroupId = "";
   const originalGroupId = WHATSAPP_GROUP_ID;
-  const expectedName = "شركة الجراح للنقل — شبكة التشغيل الرسمية";
+  const expectedName = "♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 — شبكة التشغيل الرسمية";
   if (groupId !== newGroupId) return res.status(400).json({ error: "Only the explicitly approved unapproved group can be deleted" });
   if (groupId === originalGroupId || groupId === getSetting("group_id", null)) return res.status(409).json({ error: "The active original group is protected" });
   if (!client || !isReady) return res.status(503).json({ error: "Bot not ready" });
@@ -15647,7 +15647,7 @@ app.post("/api/admin/group/join-invite", requireAdmin, async (req, res) => {
   if (!client || !isReady) return res.status(503).json({ error: "Bot not ready" });
   if (groupJoinInFlight) return res.status(409).json({ error: "A group join request is already in progress" });
   const inviteCode = extractInviteCode(req.body.inviteLink || req.body.inviteCode || "");
-  const groupName = String(req.body.groupName || "قروب شركة الجراح للنقل").trim();
+  const groupName = String(req.body.groupName || "قروب ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟").trim();
   if (!inviteCode || inviteCode.length < 10) return res.status(400).json({ error: "Valid WhatsApp invite link is required" });
   groupJoinInFlight = true;
   try {
@@ -15691,7 +15691,7 @@ app.post("/api/admin/group/adopt-last-seen", requireAdmin, async (req, res) => {
   if (!Number.isFinite(observedAt) || Date.now() - observedAt > 15 * 60 * 1000) return res.status(409).json({ error: "The last group event is too old; send a new message and retry" });
   const chat = await readGroupSnapshot(groupId) || await resolveGroupChat(groupId);
   if (!chat || !chat.isGroup) return res.status(502).json({ error: "The observed chat could not be verified as a WhatsApp group" });
-  const groupName = String(chat.name || "قروب شركة الجراح للنقل").trim().slice(0, 160) || "قروب شركة الجراح للنقل";
+  const groupName = String(chat.name || "قروب ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟").trim().slice(0, 160) || "قروب ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟";
   const previousGroupId = getSetting("group_id", null);
   configureGroupId(groupId, groupName);
   audit("group.adopted_from_live_event", "group", groupId, { previousGroupId, eventAt: lastGroupMessageTelemetry.at });
@@ -17277,7 +17277,7 @@ app.post("/api/admin/captains/reset-pin-selective", requireAdmin, async (req, re
         const title = "تحديث دخول الكابتن";
         const text = brandedMessage(title, [
           `الكابتن: ${captain.name || "حسابك"}`,
-          "تم تحديث بيانات الدخول الخاصة بك في شركة الجراح للنقل.",
+          "تم تحديث بيانات الدخول الخاصة بك في ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟.",
           `رقم الهاتف: ${captain.phone}`,
           "الرقم السري: 00000",
           `رابط الدخول الفوري: ${appUrl}`,
@@ -17348,7 +17348,7 @@ app.post("/api/admin/group/reset-active-captain-pins", requireAdmin, async (req,
         run.updated += 1;
         const text = brandedMessage("تحديث دخول الكابتن", [
           `الكابتن: ${captain.name || "حسابك"}`,
-          "تم تحديث بيانات الدخول الخاصة بك في شركة الجراح للنقل.",
+          "تم تحديث بيانات الدخول الخاصة بك في ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟.",
           `رقم الهاتف: ${captain.phone}`,
           "الرقم السري: 00000",
           `رابط الدخول الفوري: ${appUrl}`,
@@ -17395,7 +17395,7 @@ app.post("/api/admin/notifications/daily-debit-cancellation", requireAdmin, asyn
           "نحيطك علمًا بأنه تم إلغاء الخصم اليومي بقيمة 10 قروش من حسابك.",
           "لن يتم تنفيذ أي خصم يومي جديد ابتداءً من الآن.",
           "هذا الإشعار لا يغيّر الاشتراك الأسبوعي أو أي حركة مالية سابقة.",
-          "شركة الجراح للنقل — الإدارة",
+          "♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 — الإدارة",
         ]);
         const sent = await sendServer2DirectAtMostOnce(recipient, text, undefined, 30000);
         if (!sent) throw new Error("delivery_failed");
@@ -17433,7 +17433,7 @@ app.post("/api/admin/notifications/negative-balance-warning", requireAdmin, asyn
         const text = brandedMessage("تنبيه رصيد المحفظة", [
           `الكابتن: ${captain.name || "حساب الكابتن"}`,
           `رصيدك الحالي: ${money(captain.wallet_cents)} JOD`,
-          "الرجاء شحن رصيدك قبل أن يتم إزالتك من قروب شركة الجراح للنقل.",
+          "الرجاء شحن رصيدك قبل أن يتم إزالتك من قروب ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟.",
           "يرجى التواصل مع الإدارة لشحن الرصيد.",
         ]);
         const sent = await sendServer2DirectAtMostOnce(recipient, text, undefined, 30000);
@@ -17614,7 +17614,7 @@ app.get("/api/admin/captains/announcement-chat-check/:phone", requireAdmin, asyn
     const { title, caption } = captainCompletionAnnouncementContent();
     const matches = (Array.isArray(messages) ? messages : []).filter((message) => {
       const body = String(message?.body || "");
-      return message?.fromMe === true && (body.includes(title) || body.includes("تم بحمد الله اكتمال تجهيز وتشغيل شركة الجراح للنقل") || body === caption);
+      return message?.fromMe === true && (body.includes(title) || body.includes("تم بحمد الله اكتمال تجهيز وتشغيل ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟") || body === caption);
     }).map((message) => ({
       id: message?.id?._serialized || null,
       timestamp: message?.timestamp || null,
@@ -18657,7 +18657,7 @@ app.post("/api/admin/group/send-test-media", requireAdmin, async (req, res) => {
   }
   audit("message.media_test_requested", "chat", groupId, { operationId, mediaType: "image/png", filename: "alezwa-now-media-test.png" });
   const sendPromise = Promise.resolve().then(async () => {
-    const media = await withTimeout(renderOperationsMessageMedia("اختبار وسائط Aljarrah Transport", ["لا يوجد حجز أو تسوية مالية", "اختبار صورة واحد فقط"]), 30000, null);
+    const media = await withTimeout(renderOperationsMessageMedia("اختبار وسائط ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟", ["لا يوجد حجز أو تسوية مالية", "اختبار صورة واحد فقط"]), 30000, null);
     if (!media) throw new Error("media test card render returned no media");
     if (typeof client.sendMessage !== "function") throw new Error("WhatsApp client media send path is unavailable");
     return withTimeoutStrict(client.sendMessage(groupId, media, { caption }), ADMIN_SEND_TIMEOUT_MS, null);

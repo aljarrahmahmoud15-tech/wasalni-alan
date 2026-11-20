@@ -20,8 +20,8 @@ for (const file of productionFiles) {
 }
 
 const server = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
-assert.match(server, /const COMPANY_BRAND_NAME = "شركة الجراح للنقل"/);
-assert.match(server, /const COMPANY_BRAND_ENGLISH = "ALJARRAH TRANSPORT"/);
+assert.match(server, /const COMPANY_BRAND_NAME = "♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟"/);
+assert.match(server, /const COMPANY_BRAND_ENGLISH = "♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟"/);
 assert.match(server, /const GROUP_BRAND_IMAGE_URL = process\.env\.GROUP_BRAND_IMAGE_URL\?\.trim\(\) \|\| ""/);
 assert.match(server, /if \(GROUP_BRAND_IMAGE_URL && !media\)/);
 
@@ -29,4 +29,4 @@ const setup = fs.readFileSync(path.join(root, 'public/whatsapp-setup.html'), 'ut
 assert.match(setup, /id="groupName" value=""/);
 assert.doesNotMatch(setup, /readonly value=/);
 
-console.log('independent Aljarrah Transport branding guardrails: PASS');
+console.log('independent ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 branding guardrails: PASS');

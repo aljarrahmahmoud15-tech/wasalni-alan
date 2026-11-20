@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * Aljarrah Transport — automatic WhatsApp order approval cycle.
+ * ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 — automatic WhatsApp order approval cycle.
  *
  * Flow:
  *   1) Producer sends: السعر <variable numeric price>

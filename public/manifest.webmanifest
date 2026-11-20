@@ -1,6 +1,6 @@
 {
-  "name": "شركة الجراح للنقل · تطبيق الراكب",
-  "short_name": "شركة الجراح للنقل",
+  "name": "♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 · تطبيق الراكب",
+  "short_name": "♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/book.html?source=installed",
@@ -8,7 +8,7 @@
   "display": "standalone",
   "background_color": "#07121f",
   "theme_color": "#07121f",
-  "description": "واجهة الراكب لإرسال تفاصيل الرحلة إلى شركة الجراح للنقل.",
+  "description": "واجهة الراكب لإرسال تفاصيل الرحلة إلى ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟.",
   "icons": [
     {
       "src": "/aljarah-logo-mark-clean.webp",
