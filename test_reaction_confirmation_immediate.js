@@ -29,13 +29,18 @@ assert.match(
 );
 assert.match(
   source,
-  /const IMMEDIATE_CONFIRMATION_SEND_TIMEOUT_MS = 1000/,
-  "live confirmation has a one-second send budget",
+  /const IMMEDIATE_CONFIRMATION_SEND_TIMEOUT_MS = Math\.max\(5000, Math\.min\(60000, Number\(process\.env\.IMMEDIATE_CONFIRMATION_SEND_TIMEOUT_MS \|\| 20000\)\)\)/,
+  "live confirmation has a bounded multi-second send budget",
+);
+assert.match(
+  source,
+  /client\.sendMessage\(groupId, message, \{ waitUntilMsgSent: true \}\)/,
+  "confirmation delivery must wait for WhatsApp to create the outbound message",
 );
 assert.match(
   confirmation,
   /const sendTimeoutMs = immediateReaction \? IMMEDIATE_CONFIRMATION_SEND_TIMEOUT_MS : ADMIN_SEND_TIMEOUT_MS/,
-  "live confirmation must use the one-second timeout",
+  "live confirmation must use the bounded immediate timeout",
 );
 assert.match(
   confirmation,

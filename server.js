@@ -286,7 +286,10 @@ const WHATSAPP_INIT_TIMEOUT_MS = Number(process.env.WHATSAPP_INIT_TIMEOUT_MS || 
 const WHATSAPP_PROTOCOL_TIMEOUT_MS = Math.max(120000, Math.min(600000, Number(process.env.WHATSAPP_PROTOCOL_TIMEOUT_MS || 300000)));
 const WHATSAPP_GROUP_CREATE_TIMEOUT_MS = Number(process.env.WHATSAPP_GROUP_CREATE_TIMEOUT_MS || 180000);
 const ADMIN_SEND_TIMEOUT_MS = Math.max(5000, Math.min(60000, Number(process.env.ADMIN_SEND_TIMEOUT_MS || 20000)));
-const IMMEDIATE_CONFIRMATION_SEND_TIMEOUT_MS = 1000;
+// WhatsApp Web can need several seconds to create the outbound message after a
+// live 👍 event. A one-second budget moved a valid confirmation to background
+// recovery even though settlement had already completed.
+const IMMEDIATE_CONFIRMATION_SEND_TIMEOUT_MS = Math.max(5000, Math.min(60000, Number(process.env.IMMEDIATE_CONFIRMATION_SEND_TIMEOUT_MS || 20000)));
 const ADMIN_SEND_OBSERVATION_TIMEOUT_MS = Math.max(10000, Math.min(120000, Number(process.env.ADMIN_SEND_OBSERVATION_TIMEOUT_MS || 30000)));
 const ADMIN_SEND_RESULT_TTL_MS = Math.max(60000, Math.min(6 * 60 * 60 * 1000, Number(process.env.ADMIN_SEND_RESULT_TTL_MS || 2 * 60 * 60 * 1000)));
 const WHATSAPP_RECONNECT_BASE_DELAY_MS = Number(process.env.WHATSAPP_RECONNECT_BASE_DELAY_MS || 5000);
@@ -6825,7 +6828,9 @@ async function sendFinalBookingConfirmationDirect(groupId, message) {
     if (bridged) return bridged;
     throw new Error("whatsapp_not_ready");
   }
-  return client.sendMessage(groupId, message);
+  // Wait until whatsapp-web.js creates the outbound message so the delivery
+  // row can store its message id and recovery will not resend it.
+  return client.sendMessage(groupId, message, { waitUntilMsgSent: true });
 }
 async function sendFinalBookingConfirmationViaConfiguredChat(groupId, message) {
   if (!isOfficialGroupTarget(groupId) || !isServer2OutboundTargetAllowed(groupId)) throw new Error("server2_official_group_target_required");
@@ -6944,6 +6949,7 @@ async function sendFinalBookingConfirmation(groupId, details, options = {}) {
     }
     if (orderId) db.prepare("UPDATE order_confirmation_deliveries SET status='sent',message_id=?,ack_status=NULL,ack_at=NULL,sent_at=?,updated_at=? WHERE order_id=?").run(sent.id?._serialized || null, now(), now(), orderId);
     if (orderId) void enforceConfirmedOrderDebtRemoval({ orderId, reason: "خصم حصة تسوية طلب", reference: `ORDER-${details?.orderNo || orderId}` }).catch(() => null);
+    console.log(`[WhatsApp] final booking confirmation sent order=#${details?.orderNo || "?"} group=${orderTraceKey(groupId)} message=${orderTraceKey(serializedMessageId(sent))}`);
     return sent;
   } catch (error) {
     console.error("[WhatsApp] final booking confirmation not sent:", error.message);
@@ -9214,7 +9220,7 @@ async function approveBotOwnedAcceptance({ groupId, message, candidateId, accept
     const confirmationDetails = {
       orderNo: result.order?.order_no, orderId: result.order?.id, executorName: result.captain?.name, downloaderName: result.producer?.name, priceCents: result.order?.price_cents, origin: result.order?.origin, destination: result.order?.destination, tripTime: result.order?.trip_time,
     };
-    void sendFinalBookingConfirmation(groupId, confirmationDetails, { deliveryMode: "direct" }).catch((error) => { console.warn(`[Order] bot-owned confirmation card failed: ${String(error?.message || error)}`); });
+    await sendFinalBookingConfirmation(groupId, confirmationDetails, { deliveryMode: "direct", immediateReaction: true }).catch((error) => { console.warn(`[Order] bot-owned confirmation card failed: ${String(error?.message || error)}`); });
     audit("order.bot_owned.accepted_directly", "order", result.order?.id, { candidateId, acceptanceMessageId, confirmedBy: connectedBotPhone(), confirmationText: finalBookingConfirmationText(confirmationDetails) });
     console.log(`[Order] bot-owned booking accepted directly #${result.order?.order_no || "?"}`);
   } else if (result.state !== "stale") { console.warn(`[Order] bot-owned booking approval blocked candidate=${candidateId} state=${result.state}`); }
