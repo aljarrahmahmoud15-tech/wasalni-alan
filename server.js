@@ -43,7 +43,7 @@ app.set("trust proxy", 1);
 const PORT = Number(process.env.PORT || 10000);
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const LOCAL_WHATSAPP_SETUP_PATH = path.join(DATA_DIR, "whatsapp-setup.json");
-// Explicit dashboard-only deployment switch; no WhatsApp client or QR when false.
+// Explicit deployment switch; WhatsApp client and QR are disabled only when false.
 const WHATSAPP_ENABLED = process.env.WHATSAPP_ENABLED !== "false";
 function readLocalWhatsAppSetup() {
   try {
@@ -92,6 +92,7 @@ const WHATSAPP_GROUPS_CONFIG = parseWhatsAppGroupsConfig(process.env.WHATSAPP_GR
 const WHATSAPP_GROUPS_BY_ID = new Map(WHATSAPP_GROUPS_CONFIG.map((entry) => [entry.id, entry]));
 const configuredOfficialGroup = WHATSAPP_GROUPS_CONFIG.find((entry) => entry.role === "official") || WHATSAPP_GROUPS_CONFIG[0] || null;
 const WHATSAPP_SETUP_ONLY = process.env.WHATSAPP_QR_SETUP_ONLY === "true";
+const WHATSAPP_ALLOW_UNCONFIGURED = process.env.WHATSAPP_ALLOW_UNCONFIGURED === "true";
 const WHATSAPP_GROUP_ID = process.env.WHATSAPP_GROUP_ID?.trim() || configuredOfficialGroup?.id || (WHATSAPP_SETUP_ONLY ? "" : String(LOCAL_WHATSAPP_SETUP.groupId || "").trim());
 const WHATSAPP_GROUP_NAME = process.env.WHATSAPP_GROUP_NAME?.trim() || configuredOfficialGroup?.name || String(LOCAL_WHATSAPP_SETUP.groupName || "قروب التشغيل المحدد من البيئة").trim();
 // Legacy compatibility marker: const WHATSAPP_GROUP_ID = process.env.WHATSAPP_GROUP_ID?.trim() || "";
@@ -100,7 +101,8 @@ const WHATSAPP_GROUP_NAME = process.env.WHATSAPP_GROUP_NAME?.trim() || configure
 if (WHATSAPP_GROUPS_CONFIG.length && !WHATSAPP_GROUPS_BY_ID.has(WHATSAPP_GROUP_ID)) {
   throw new Error("WHATSAPP_GROUP_ID must be present in WHATSAPP_GROUPS_JSON when both are configured");
 }
-if (process.env.RENDER && WHATSAPP_ENABLED && !WHATSAPP_GROUP_ID && !WHATSAPP_SETUP_ONLY) throw new Error("WHATSAPP_GROUP_ID is required when WhatsApp is enabled; refusing an unlocked WhatsApp session");
+if (process.env.RENDER && WHATSAPP_ENABLED && !WHATSAPP_GROUP_ID && !WHATSAPP_SETUP_ONLY && !WHATSAPP_ALLOW_UNCONFIGURED) throw new Error("WHATSAPP_GROUP_ID is required when WhatsApp is enabled; refusing an unlocked WhatsApp session");
+if (process.env.RENDER && WHATSAPP_ENABLED && !WHATSAPP_GROUP_ID && WHATSAPP_ALLOW_UNCONFIGURED) console.warn("[WhatsApp] running without a configured group; QR pairing is enabled, but group processing remains inactive until a group is selected");
 // Keep LocalAuth namespaces independent across cloned Render services. When
 // WHATSAPP_CLIENT_ID is not supplied, derive a stable fallback from this
 // service's own phone and group instead of using a shared constant.

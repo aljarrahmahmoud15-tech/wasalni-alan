@@ -1,5 +1,5 @@
-# Free dashboard-only deployment. No paid compute or persistent disk is authorized.
-# Free local storage is ephemeral; do not enable WhatsApp or production writes here.
+# Free WhatsApp-enabled deployment. No paid compute or persistent disk is authorized.
+# Free local storage is ephemeral, so the WhatsApp session may require QR pairing again after a restart.
 services:
   - type: web
     name: whatsapserver-v0
@@ -16,7 +16,7 @@ services:
       - key: PORT
         value: "10000"
       - key: WHATSAPP_ENABLED
-        value: "false"
+        value: "true"
       - key: QR_PUBLIC
         value: "false"
       - key: PUPPETEER_EXECUTABLE_PATH
@@ -37,9 +37,12 @@ services:
         value: /app/data/.baileys_auth
       - key: BAILEYS_ENABLED
         value: "false"
-      # Keep the free dashboard-only posture. Flip WHATSAPP_RECEIVE_ONLY to "true"
-      # together with BAILEYS_ENABLED and a real WHATSAPP_GROUP_ID only after the
-      # owner authorizes a WhatsApp connection.
+      # Allow the primary WhatsApp client to start and expose its QR before a group
+      # is selected. Group processing stays inactive until a group is configured.
+      - key: WHATSAPP_ALLOW_UNCONFIGURED
+        value: "true"
+      - key: WHATSAPP_QR_SETUP_ONLY
+        value: "false"
       - key: WHATSAPP_RECEIVE_ONLY
         value: "false"
       - key: ADMIN_USERNAME
