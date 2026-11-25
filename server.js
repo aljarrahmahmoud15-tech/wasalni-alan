@@ -4942,7 +4942,7 @@ async function handleIncomingVoiceMessagePolicy(message, { groupId, senderPhone 
   }
   const messageId = serializedMessageId(message);
   if (!messageId) return { status: "skipped", reason: "missing_message_id" };
-  const deletion = await deleteWhatsAppMessageForEveryone(messageId, { message, messageIdCandidates: messageIdCandidates(message), reason: "unapproved_audio_message", groupId });
+  const deletion = await deleteWhatsAppMessageForEveryone(messageId, { message, messageIdCandidates: messageIdCandidates(message), reason: "unapproved_audio_message", policyAction: "general_message_deletion", groupId });
   audit("voice_message_deletion.attempted", "message", messageId, { groupId, senderProtected: false, deleted: Boolean(deletion?.ok), deletionResult: deletion || null, financialMutation: false, orderMutation: false });
   return { status: deletion?.ok ? "deleted" : "failed", deletion };
 }
@@ -4984,7 +4984,7 @@ async function handleIncomingGeneralMessageDeletionPolicy(message, { groupId, se
     audit("general_message_deletion.skipped_image_visual_price_unverified", "message", messageId, { groupId, financialMutation: false, orderMutation: false });
     return { status: "skipped", reason: "image_visual_price_unverified" };
   }
-  const deletion = await deleteWhatsAppMessageForEveryone(messageId, { message, messageIdCandidates: messageIdCandidates(message), reason: "unapproved_general_message", groupId });
+  const deletion = await deleteWhatsAppMessageForEveryone(messageId, { message, messageIdCandidates: messageIdCandidates(message), reason: "unapproved_general_message", policyAction: "general_message_deletion", groupId });
   audit("general_message_deletion.attempted", "message", messageId, { groupId, senderProtected: false, deleted: Boolean(deletion?.ok), deletionResult: deletion || null, financialMutation: false, orderMutation: false });
   return { status: deletion?.ok ? "deleted" : "failed", deletion };
 }
@@ -16106,6 +16106,12 @@ function lowBalanceAcceptanceDeletePermitValid(context, groupId) {
     && typeof requiredCents === "number" && Number.isFinite(requiredCents)
     && requiredCents > balanceCents;
 }
+function generalMessageDeletePermitValid(context, groupId) {
+  return context?.policyAction === "general_message_deletion"
+    && Boolean(groupId)
+    && String(groupId || "").trim() === String(configuredRuntimeGroupId() || "").trim()
+    && isConfiguredGroup(groupId);
+}
 async function deleteWhatsAppMessageForEveryone(messageId, context = {}) {
   const deletionContext = {
     reason: String(context.reason || "unspecified").slice(0, 120),
@@ -16115,7 +16121,8 @@ async function deleteWhatsAppMessageForEveryone(messageId, context = {}) {
     requiredCents: Number.isFinite(context.requiredCents) ? context.requiredCents : null,
   };
   const deletionKey = orderTraceKey(messageId);
-  if (!lowBalanceAcceptanceDeletePermitValid(context, deletionContext.groupId)) {
+  if (!lowBalanceAcceptanceDeletePermitValid(context, deletionContext.groupId)
+    && !generalMessageDeletePermitValid(context, deletionContext.groupId)) {
     const blocked = { ok: false, requested: false, revoked: false, paused: true, reason: "owner_policy_low_balance_acceptance_only" };
     audit("whatsapp.message_deletion.blocked_by_low_balance_only_policy", "message", deletionKey, {
       groupId: deletionContext.groupId,
