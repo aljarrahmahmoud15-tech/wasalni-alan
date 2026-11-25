@@ -16461,6 +16461,21 @@ app.post("/api/admin/group/delete-single-member-message", requireAdmin, async (r
   audit("owner.single_member_message_force_deleted", "message", messageId, { groupId, body, type: actualType || null, author, deletion, financialMutation: false, orderMutation: false });
   return res.json({ success: Boolean(deletion?.ok), mutation: "message_deleted", financialMutation: false, orderMutation: false, groupId, messageId, body, type: actualType || null, author, deletion });
 });
+app.post("/api/admin/group/delete-one-unapproved", requireAdmin, async (req, res) => {
+  if (!client || !isReady) return res.status(503).json({ error: "Bot not ready", mutation: "none" });
+  const groupId = String(req.body?.groupId || getSetting("group_id", "")).trim();
+  const messageId = String(req.body?.messageId || "").trim();
+  if (!groupId || !isConfiguredGroup(groupId) || !messageId || req.body?.confirm !== true) return res.status(400).json({ error: "configured groupId, messageId, and explicit confirmation are required", mutation: "none" });
+  let message = await getWhatsAppMessageByIdVariants(messageId, 5000);
+  if (!message) {
+    const history = await fetchGroupHistory(groupId, 500, { includeOutgoing: true, earlierLoadLimit: 12 });
+    message = (history.messages || []).find((candidate) => sourceMessageIdsEqual(serializedMessageId(candidate), messageId)) || null;
+  }
+  if (!message || message.fromMe || resolveGroupChatId(message) !== groupId) return res.status(409).json({ error: "Message failed incoming configured-group validation; no message was deleted", mutation: "none", groupId, messageId, found: Boolean(message), fromMe: message?.fromMe ?? null, chatId: message ? resolveGroupChatId(message) : null });
+  const senderPhone = await resolveMessageSenderPhone(message).catch(() => null);
+  const result = await handleIncomingGeneralMessageDeletionPolicy(message, { groupId, senderPhone });
+  return res.json({ success: result?.status === "deleted", mutation: result?.status === "deleted" ? "message_deleted" : "none", financialMutation: false, orderMutation: false, groupId, messageId, body: String(message.body || message.text || "").trim(), senderPhone, policyResult: result });
+});
 app.post("/api/admin/group/delete-single-test-message", requireAdmin, async (req, res) => {
   if (!client || !isReady) return res.status(503).json({ error: "Bot not ready", mutation: "none" });
   const groupId = String(req.body?.groupId || getSetting("group_id", "")).trim();
