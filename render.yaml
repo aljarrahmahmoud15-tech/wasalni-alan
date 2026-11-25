@@ -2,7 +2,7 @@
 # Free local storage is ephemeral, so the WhatsApp session may require QR pairing again after a restart.
 services:
   - type: web
-    name: whatsapserver-v0
+    name: whatsapserver-962777890596
     runtime: docker
     plan: free
     region: frankfurt
@@ -27,10 +27,12 @@ services:
         value: /app/data
       - key: WHATSAPP_GROUP_ID
         value: ""
+      - key: WHATSAPP_GROUP_NAME
+        value: "اربد..الغور"
       - key: BOT_PHONE
-        value: ""
+        value: "962777890596"
       - key: BOT_PHONE_INTL
-        value: ""
+        value: "962777890596"
       - key: AUTH_PATH
         value: /app/data/.wwebjs_auth
       - key: BAILEYS_AUTH_PATH
