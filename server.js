@@ -216,7 +216,10 @@ const COMPANY_BRAND_NAME = "♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻�
 const COMPANY_BRAND_ENGLISH = "♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟";
 // The operational bot is always settled through the internal company wallet.
 const BOT_FINANCIAL_MODE = "company";
-const WHATSAPP_CLIENT_ID = process.env.WHATSAPP_CLIENT_ID?.trim() || `aljarah-${WHATSAPP_IDENTITY_SCOPE}`;
+// A previous Render rollout left the persistent LocalAuth profile in a browser
+// navigation loop. Keep that profile untouched for rollback/evidence, but use a
+// fresh namespace for the repaired client so Chromium can bootstrap QR cleanly.
+const WHATSAPP_CLIENT_ID = process.env.WHATSAPP_CLIENT_ID?.trim() || `aljarah-${WHATSAPP_IDENTITY_SCOPE}-qr-v2`;
 // Settlement policy: the value after the fare marker is external and never credits the executor.
 // Normal and «أوردر» orders use 12% downloader + 3% company = 15% executor debit.
 const COMPANY_RATE_BPS = 300;
