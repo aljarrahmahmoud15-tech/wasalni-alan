@@ -295,7 +295,10 @@ const WHATSAPP_GROUP_CREATE_TIMEOUT_MS = Number(process.env.WHATSAPP_GROUP_CREAT
 const WWEBJS_VERSION_INDEX_URL = String(
   process.env.WWEBJS_VERSION_INDEX_URL || "https://raw.githubusercontent.com/wppconnect-team/wa-version/main/versions.json",
 ).trim();
-const WWEBJS_FALLBACK_VERSION = "2.3000.1056402182-alpha";
+// Versions after 2.3000.1055837054-alpha are compact logged-out shells and do
+// not expose the runtime modules whatsapp-web.js 1.34 injects. The latest full
+// archived build is valid through 2027-01-23; do not silently select the shell.
+const WWEBJS_FALLBACK_VERSION = "2.3000.1055837054-alpha";
 const WWEBJS_CONFIGURED_VERSION = String(process.env.WWEBJS_WEB_VERSION || "").trim();
 const WWEBJS_WEB_VERSION = WWEBJS_CONFIGURED_VERSION || WWEBJS_FALLBACK_VERSION;
 let resolvedWhatsAppWebVersion = WWEBJS_CONFIGURED_VERSION || WWEBJS_FALLBACK_VERSION;
@@ -309,23 +312,10 @@ const WWEBJS_USER_AGENT = String(
   process.env.WWEBJS_USER_AGENT || "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
 ).trim();
 async function resolveWhatsAppWebVersion() {
-  if (WWEBJS_CONFIGURED_VERSION || !WWEBJS_VERSION_INDEX_URL || typeof fetch !== "function") {
-    return resolvedWhatsAppWebVersion;
-  }
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000);
-  try {
-    const response = await fetch(WWEBJS_VERSION_INDEX_URL, { signal: controller.signal, headers: { accept: "application/json" } });
-    if (!response.ok) throw new Error(`version index HTTP ${response.status}`);
-    const payload = await response.json();
-    const currentVersion = String(payload?.currentVersion || "").trim();
-    if (/^2\.\d+\.\d+(?:-[a-z0-9-]+)?$/i.test(currentVersion)) resolvedWhatsAppWebVersion = currentVersion;
-    console.log(`[WhatsApp] using archived web version: ${resolvedWhatsAppWebVersion}`);
-  } catch (error) {
-    console.warn(`[WhatsApp] web version lookup failed; using ${resolvedWhatsAppWebVersion}: ${String(error?.message || error).slice(0, 180)}`);
-  } finally {
-    clearTimeout(timeout);
-  }
+  // Keep this async so an explicit environment override and the initialization
+  // lifecycle remain compatible with the recovery path. Do not fetch the
+  // provider's currentVersion: its compact shell is incompatible with wwebjs.
+  console.log(`[WhatsApp] using compatible archived web version: ${resolvedWhatsAppWebVersion}`);
   return resolvedWhatsAppWebVersion;
 }
 const ADMIN_SEND_TIMEOUT_MS = Math.max(5000, Math.min(60000, Number(process.env.ADMIN_SEND_TIMEOUT_MS || 20000)));
