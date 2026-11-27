@@ -14257,6 +14257,44 @@ async function runGroupMemberImport({ operationId, groupId, phones, snapshot, sn
   }
 }
 
+async function syncApprovedCaptainFromPrimary({ phone, name }) {
+  const normalized = phoneWithCountry(String(phone || "").trim());
+  const displayName = captainDisplayName(name).slice(0, 100);
+  if (!isValidJordanPhone(normalized) || isBlockedPhone(normalized)) return { status: "invalid_or_blocked_phone", phone: normalized };
+  if (!displayName) return { status: "invalid_name", phone: normalized };
+  const existing = db.prepare("SELECT * FROM users WHERE phone=? LIMIT 1").get(normalized);
+  if (existing && (existing.is_bot === 1 || existing.role === "company" || isProtectedOwnerIdentity(normalized))) return { status: "protected_identity", phone: normalized };
+  const stamp = now();
+  if (existing) {
+    db.prepare("UPDATE users SET name=?,registration_name=?,role='captain',active=1,is_bot=0,account_status='active',captain_auth_method=COALESCE(NULLIF(captain_auth_method,''),'whatsapp'),approved_at=COALESCE(approved_at,?),activated_at=COALESCE(activated_at,?),updated_at=? WHERE id=?")
+      .run(displayName, displayName, stamp, stamp, stamp, existing.id);
+  } else {
+    db.prepare("INSERT INTO users(phone,name,registration_name,role,wallet_cents,active,is_bot,captain_auth_method,account_status,approved_at,activated_at,created_at,updated_at) VALUES(?,?,?, 'captain',0,1,0,'whatsapp','active',?,?,?,?)")
+      .run(normalized, displayName, displayName, stamp, stamp, stamp, stamp, stamp);
+  }
+  const captain = db.prepare("SELECT id,phone,name,role,active,is_bot,account_status FROM users WHERE phone=? LIMIT 1").get(normalized);
+  const membership = await addCaptainToConfiguredGroup(captain);
+  audit("captain.approved_from_primary.group_sync", "user", captain.id, { phone: normalized, membership, source: "tawsila-city-production" });
+  return { status: membership.status, phone: normalized, captainId: captain.id, membership };
+}
+
+app.post("/api/integrations/captain-approval", async (req, res) => {
+  const expectedSecret = String(process.env.CAPTAIN_APPROVAL_SYNC_SECRET || "").trim();
+  const providedSecret = String(req.get("x-captain-approval-secret") || "").trim();
+  if (!expectedSecret || !constantTimeEquals(providedSecret, expectedSecret)) return res.status(401).json({ error: "Unauthorized integration request" });
+  const phone = String(req.body?.phone || "").trim();
+  const name = String(req.body?.name || "").trim();
+  if (!phone || !name) return res.status(400).json({ error: "name and phone are required" });
+  try {
+    const result = await syncApprovedCaptainFromPrimary({ phone, name });
+    const success = ["added_or_already_member", "group_not_configured"].includes(result.status);
+    return res.status(success ? 200 : 409).json({ success, source: "tawsila-city-production", ...result });
+  } catch (error) {
+    console.error("[CaptainApprovalSync] failed:", error);
+    return res.status(503).json({ error: "Official group membership sync failed", detail: String(error?.message || error).slice(0, 180) });
+  }
+});
+
 app.get("/api/admin/group/member-import-status", requireAdmin, adminReadLimiter, (req, res) => {
   res.json({ success: true, ...groupMemberImportState });
 });
