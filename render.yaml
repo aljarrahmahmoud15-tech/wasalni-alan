@@ -28,7 +28,7 @@ services:
       - key: WHATSAPP_GROUP_ID
         value: ""
       - key: WHATSAPP_GROUP_NAME
-        value: "اربد..الغور"
+        value: "توصيلة المدينة"
       - key: BOT_PHONE
         value: "962777890596"
       - key: BOT_PHONE_INTL
