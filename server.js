@@ -287,14 +287,41 @@ const QR_ACCESS_DEFAULT_DURATION_SECONDS = Math.min(
 const WHATSAPP_INIT_TIMEOUT_MS = Number(process.env.WHATSAPP_INIT_TIMEOUT_MS || 300000);
 const WHATSAPP_PROTOCOL_TIMEOUT_MS = Math.max(120000, Math.min(600000, Number(process.env.WHATSAPP_PROTOCOL_TIMEOUT_MS || 300000)));
 const WHATSAPP_GROUP_CREATE_TIMEOUT_MS = Number(process.env.WHATSAPP_GROUP_CREATE_TIMEOUT_MS || 180000);
-// WhatsApp Web occasionally publishes a logged-out landing build whose internal
-// Socket module is missing. whatsapp-web.js then fails before emitting `qr`.
-// Keep the workaround configurable so the pinned build can be advanced without
-// changing application code when the upstream library catches up.
-const WWEBJS_WEB_VERSION = String(process.env.WWEBJS_WEB_VERSION || "2.3000.1053021455-alpha").trim();
+// WhatsApp Web versions expire and the logged-out landing build can redirect
+// while whatsapp-web.js is injecting its runtime. That navigation destroys the
+// Puppeteer execution context before the `qr` event is emitted. An explicit
+// environment value remains supported, otherwise resolve the current archived
+// build at startup so a stale hard-coded version cannot strand QR generation.
+const WWEBJS_VERSION_INDEX_URL = String(
+  process.env.WWEBJS_VERSION_INDEX_URL || "https://raw.githubusercontent.com/wppconnect-team/wa-version/main/versions.json",
+).trim();
+const WWEBJS_FALLBACK_VERSION = "2.3000.1056402182-alpha";
+const WWEBJS_CONFIGURED_VERSION = String(process.env.WWEBJS_WEB_VERSION || "").trim();
+const WWEBJS_WEB_VERSION = WWEBJS_CONFIGURED_VERSION || WWEBJS_FALLBACK_VERSION;
+let resolvedWhatsAppWebVersion = WWEBJS_CONFIGURED_VERSION || WWEBJS_FALLBACK_VERSION;
 const WWEBJS_REMOTE_CACHE_PATH = String(
   process.env.WWEBJS_REMOTE_CACHE_PATH || "https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/{version}.html",
 ).trim();
+async function resolveWhatsAppWebVersion() {
+  if (WWEBJS_CONFIGURED_VERSION || !WWEBJS_VERSION_INDEX_URL || typeof fetch !== "function") {
+    return resolvedWhatsAppWebVersion;
+  }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const response = await fetch(WWEBJS_VERSION_INDEX_URL, { signal: controller.signal, headers: { accept: "application/json" } });
+    if (!response.ok) throw new Error(`version index HTTP ${response.status}`);
+    const payload = await response.json();
+    const currentVersion = String(payload?.currentVersion || "").trim();
+    if (/^2\.\d+\.\d+(?:-[a-z0-9-]+)?$/i.test(currentVersion)) resolvedWhatsAppWebVersion = currentVersion;
+    console.log(`[WhatsApp] using archived web version: ${resolvedWhatsAppWebVersion}`);
+  } catch (error) {
+    console.warn(`[WhatsApp] web version lookup failed; using ${resolvedWhatsAppWebVersion}: ${String(error?.message || error).slice(0, 180)}`);
+  } finally {
+    clearTimeout(timeout);
+  }
+  return resolvedWhatsAppWebVersion;
+}
 const ADMIN_SEND_TIMEOUT_MS = Math.max(5000, Math.min(60000, Number(process.env.ADMIN_SEND_TIMEOUT_MS || 20000)));
 // WhatsApp Web can need several seconds to create the outbound message after a
 // live 👍 event. A one-second budget moved a valid confirmation to background
@@ -8559,7 +8586,7 @@ function createClient() {
   const instance = new Client({
     authStrategy: new LocalAuth({ clientId: WHATSAPP_CLIENT_ID, dataPath: AUTH_PATH }),
     puppeteer: puppeteerConfig,
-    webVersion: WWEBJS_WEB_VERSION || undefined,
+    webVersion: (typeof resolvedWhatsAppWebVersion !== "undefined" ? resolvedWhatsAppWebVersion : WWEBJS_WEB_VERSION) || undefined,
     webVersionCache: WWEBJS_REMOTE_CACHE_PATH
       ? { type: "remote", remotePath: WWEBJS_REMOTE_CACHE_PATH, strict: false }
       : undefined,
@@ -8732,6 +8759,8 @@ async function initializeWhatsApp() {
   let currentClient = null;
   try {
     await destroyClient();
+    if (runId !== initializationRunId) return;
+    await resolveWhatsAppWebVersion();
     if (runId !== initializationRunId) return;
     currentClient = createClient();
     client = currentClient;
