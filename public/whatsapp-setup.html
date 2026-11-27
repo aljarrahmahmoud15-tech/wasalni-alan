@@ -128,7 +128,7 @@
       verifiedInvite = data.invite;
       const alreadyAllowed = Boolean(data.configured);
       const size = data.invite.size === null ? 'غير متاح' : `${data.invite.size} عضواً`;
-      setNotice('invitePreview', `تم التحقق من القروب «${data.invite.groupName}». الأعضاء: ${size}. ${alreadyAllowed ? 'القروب مطابق للإعداد الحالي.' : 'المعاينة فقط؛ لم يتم الانضمام أو الحفظ بعد.'}`, 'ok');
+      setNotice('invitePreview', `تم التحقق من القروب «${data.invite.groupName}». المعرّف: ${data.invite.groupId}. الأعضاء: ${size}. ${alreadyAllowed ? 'القروب مطابق للإعداد الحالي.' : 'المعاينة فقط؛ لم يتم الانضمام أو الحفظ بعد.'}`, 'ok');
     } catch (error) { verifiedInvite = null; setNotice('invitePreview', error.message, 'error'); }
     finally { refreshButtons(); }
   });
