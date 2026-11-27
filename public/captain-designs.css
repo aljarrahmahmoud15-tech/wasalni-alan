@@ -32,7 +32,7 @@
 /* التصميم الكلاسيكي الأصلي */
 body[data-captain-design="classic"]{--bg:#07111f;--panel:#0f1d2e;--panel-2:#14283e;--line:#29445f;--text:#f5f8ff;--muted:#9cafc5;--cyan:#48d9d1;--green:#65dfa0;--orange:#ffb75f;--red:#ff7d7d;--shadow:0 22px 70px #0005}
 
-/* ألوان التصميم الكلاسيكي الداكن ذي اللمسات الذهبية؛ تبقى علامة ♛『الاتحاد 𝒜𝐿𝐼𝒯𝒯𝐼𝐻𝒜𝒟 كما هي. */
+/* ألوان التصميم الكلاسيكي الداكن ذي اللمسات الذهبية؛ تبقى علامة توصيلة المدينة كما هي. */
 body[data-captain-design="taj"]{--bg:#090e18;--panel:#111d2d;--panel-2:#19273a;--line:#594d32;--text:#fff8e8;--muted:#c3b99f;--cyan:#e6c36e;--green:#84c89e;--orange:#efb85a;--red:#e27676;--shadow:0 20px 58px #0007;background:radial-gradient(circle at 14% 0,#273047 0,#090e18 46%,#060a11 100%);color:var(--text)}
 body[data-captain-design="taj"] .panel,body[data-captain-design="taj"] .metric,body[data-captain-design="taj"] .login-card{border-color:var(--line);background:linear-gradient(145deg,#172337,#0e1726);box-shadow:var(--shadow)}
 body[data-captain-design="taj"] .v27-captain-mark{background:linear-gradient(135deg,#f0d27e,#ae7d2d)!important;color:#14120d!important;box-shadow:0 0 0 1px #f0d27e88,0 0 18px #d7ae4b44!important}
