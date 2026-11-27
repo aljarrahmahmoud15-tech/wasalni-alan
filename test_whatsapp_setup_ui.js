@@ -33,6 +33,11 @@ assert.match(server, /invite\.hostname\.toLowerCase\(\) !== "chat\.whatsapp\.com
 assert.match(server, /LOCAL_WHATSAPP_SETUP\.identityScope/);
 assert.match(server, /LOCAL_WHATSAPP_SETUP\.groupId/);
 assert.match(page, /id="qrButton"/);
+assert.match(page, /id="inviteLink" type="url"/);
+assert.match(page, /رابط دعوة القروب/);
+assert.match(page, /function isWhatsAppInvite/);
+assert.match(page, /hostname\.toLowerCase\(\) === 'chat\.whatsapp\.com'/);
+assert.doesNotMatch(page, /id="inviteLink" type="hidden"/);
 assert.match(page, /api\('\/api\/admin\/whatsapp\/setup-group\/inspect'/);
 assert.match(page, /api\('\/api\/admin\/whatsapp\/setup-group\/save'/);
 assert.match(page, /api\('\/api\/admin\/whatsapp\/setup-group\/join'/);
