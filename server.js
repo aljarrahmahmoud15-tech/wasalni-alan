@@ -302,6 +302,12 @@ let resolvedWhatsAppWebVersion = WWEBJS_CONFIGURED_VERSION || WWEBJS_FALLBACK_VE
 const WWEBJS_REMOTE_CACHE_PATH = String(
   process.env.WWEBJS_REMOTE_CACHE_PATH || "https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/{version}.html",
 ).trim();
+// whatsapp-web.js 1.34 still defaults to Chrome 101. Current WhatsApp Web can
+// redirect that obsolete browser profile during bootstrap, destroying the
+// execution context before authentication and QR handlers are installed.
+const WWEBJS_USER_AGENT = String(
+  process.env.WWEBJS_USER_AGENT || "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+).trim();
 async function resolveWhatsAppWebVersion() {
   if (WWEBJS_CONFIGURED_VERSION || !WWEBJS_VERSION_INDEX_URL || typeof fetch !== "function") {
     return resolvedWhatsAppWebVersion;
@@ -8586,6 +8592,7 @@ function createClient() {
   const instance = new Client({
     authStrategy: new LocalAuth({ clientId: WHATSAPP_CLIENT_ID, dataPath: AUTH_PATH }),
     puppeteer: puppeteerConfig,
+    userAgent: WWEBJS_USER_AGENT,
     webVersion: (typeof resolvedWhatsAppWebVersion !== "undefined" ? resolvedWhatsAppWebVersion : WWEBJS_WEB_VERSION) || undefined,
     webVersionCache: WWEBJS_REMOTE_CACHE_PATH
       ? { type: "remote", remotePath: WWEBJS_REMOTE_CACHE_PATH, strict: false }
